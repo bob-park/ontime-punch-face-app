@@ -99,7 +99,7 @@ export default function Info() {
             <Text className="text-content-secondary dark:text-content-secondary-dark text-sm font-medium">
               {t('profile.theme')}
             </Text>
-            <View className="flex-row gap-3" accessibilityRole="radiogroup">
+            <View className="flex-row justify-center gap-3" accessibilityRole="radiogroup">
               {THEME_OPTIONS.map((option) => {
                 const selected = theme === option.key;
 
