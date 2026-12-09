@@ -106,7 +106,9 @@ export default function Info() {
                 return (
                   <TouchableOpacity
                     key={option.key}
-                    className={cx('max-w-32 flex-1 items-center gap-2', { '-translate-y-0.5': selected })}
+                    className={cx('will-change-variable max-w-32 flex-1 items-center gap-2', {
+                      '-translate-y-0.5': selected,
+                    })}
                     accessibilityRole="radio"
                     accessibilityState={{ selected }}
                     accessibilityLabel={t(option.label)}
