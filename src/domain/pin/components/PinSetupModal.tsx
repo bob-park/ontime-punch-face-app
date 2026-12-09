@@ -2,7 +2,8 @@ import { useState } from 'react';
 
 import { Modal, Text, TouchableOpacity, View } from 'react-native';
 
-import { createStoredPin, matchesStoredPin } from '@/domain/pin/hashPin';
+import { createStoredPin } from '@/domain/pin/hashPin';
+import usePinCheck from '@/domain/pin/usePinCheck';
 import PinPad from '@/shared/components/pin/PinPad';
 import { useStore } from '@/shared/store/rootStore';
 import { type PinLength, isValidPin } from '@/utils/pin';
@@ -27,13 +28,14 @@ export default function PinSetupModal({ mode, onClose }: Readonly<{ mode: PinSet
 
   // hooks
   const { t } = useTranslation();
+  const { lockedOut, check } = usePinCheck();
 
   // handle
   const handleComplete = async (entered: string) => {
     setError(undefined);
 
     if (step === 'current') {
-      if (!pin || !(await matchesStoredPin(entered, pin))) {
+      if (!(await check(entered))) {
         setError(t('pin.wrong'));
         return;
       }
@@ -73,7 +75,8 @@ export default function PinSetupModal({ mode, onClose }: Readonly<{ mode: PinSet
           length={step === 'current' && pin ? pin.length : length}
           onLengthChange={step === 'new' ? setLength : undefined}
           reserveLengthRow
-          error={error}
+          disabled={step === 'current' && lockedOut}
+          error={step === 'current' && lockedOut ? t('pin.lockedOut') : error}
           onComplete={handleComplete}
         />
         <TouchableOpacity

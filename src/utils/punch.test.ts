@@ -43,8 +43,8 @@ function fakeApi(over: Partial<PunchApi> = {}) {
 test('pickTodayRecordId: 오늘 기록 중 마지막 것', () => {
   const records = [
     { id: '1', workingDate: '2026-12-08' },
-    { id: '2', workingDate: TODAY },
-    { id: '3', workingDate: TODAY },
+    { id: '2', workingDate: TODAY, clockInTime: '2026-12-09T08:50:00' },
+    { id: '3', workingDate: TODAY, clockInTime: '2026-12-09T08:51:00' },
   ];
 
   assert.equal(pickTodayRecordId(records, TODAY), '3');
@@ -80,7 +80,9 @@ test('퇴근: 어제 기록만 있으면 서버에 퇴근을 보내지 않는다
 });
 
 test('퇴근: 오늘 출근 기록의 id 로 퇴근한다', async () => {
-  const { api, calls } = fakeApi({ getRecords: async () => [{ id: '13286', workingDate: TODAY }] });
+  const { api, calls } = fakeApi({
+    getRecords: async () => [{ id: '13286', workingDate: TODAY, clockInTime: '2026-12-09T08:51:00' }],
+  });
 
   const outcomes = await recordPunches('OUT', [face(A)], coords, TODAY, api);
 
@@ -92,7 +94,7 @@ test('퇴근: 기록 조회가 실패한 사람만 실패한다', async () => {
   const { api } = fakeApi({
     getRecords: async (req) => {
       if (req.userUniqueId === A) throw new Error('boom');
-      return [{ id: '7', workingDate: TODAY }];
+      return [{ id: '7', workingDate: TODAY, clockInTime: '2026-12-09T08:51:00' }];
     },
   });
 
@@ -133,7 +135,7 @@ test('출근: 응답의 퇴근 예상 시간을 결과에 담는다', async () =
 
 test('퇴근: 응답의 퇴근 예상 시간과 실제 퇴근 시간을 결과에 담는다', async () => {
   const { api } = fakeApi({
-    getRecords: async () => [{ id: '7', workingDate: TODAY }],
+    getRecords: async () => [{ id: '7', workingDate: TODAY, clockInTime: '2026-12-09T08:51:00' }],
     clockOut: async () => ({ leaveWorkAt: '2026-12-09T18:00:00', clockOutTime: '2026-12-09T17:20:00' }),
   });
 
@@ -181,4 +183,27 @@ test('earlyLeaveMinutes: 이른 만큼을 분으로 올림하고, 이르지 않�
   assert.equal(earlyLeaveMinutes(recorded('2026-12-09T18:00:00', '2026-12-09T18:00:00')), 0);
   assert.equal(earlyLeaveMinutes(recorded('2026-12-09T18:00:00')), 0);
   assert.equal(earlyLeaveMinutes({ face: face(UNREGISTERED), status: 'unregistered' }), 0);
+});
+
+test('퇴근: 오늘 기록이 있어도 출근 시각이 없으면 NO_CLOCK_IN_TODAY, 퇴근 호출 없음', async () => {
+  // 서버는 그날의 기록을 미리 만들어 두고 출근 때 채운다
+  const { api, calls } = fakeApi({ getRecords: async () => [{ id: '9', workingDate: TODAY }] });
+
+  const outcomes = await recordPunches('OUT', [face(A)], coords, TODAY, api);
+
+  assert.deepEqual(outcomes, [{ face: face(A), status: 'failed', reason: 'NO_CLOCK_IN_TODAY' }]);
+  assert.equal(calls.clockOut.length, 0);
+  assert.equal(pickTodayRecordId([{ id: '9', workingDate: TODAY }], TODAY), undefined);
+});
+
+test('earlyLeaveMinutes: 초 아래 자리(마이크로초)가 있어도 계산한다', () => {
+  const outcome = {
+    face: face(A),
+    status: 'recorded',
+    leaveWorkAt: '2026-12-09T18:00:00',
+    clockOutTime: '2026-12-09T17:20:00.123456',
+  } as const;
+
+  assert.equal(earlyLeaveMinutes(outcome), 40);
+  assert.equal(isEarlyLeave(outcome), true);
 });

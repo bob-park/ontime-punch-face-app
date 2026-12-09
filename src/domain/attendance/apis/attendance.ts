@@ -35,5 +35,5 @@ export async function getAttendanceRecords(
   // 64비트 id 가 JSON 숫자로 오면 JS number 에서 깨지므로 파싱 전에 문자열로 바꾼다
   const records = JSON.parse(text.replace(/"id"\s*:\s*(\d+)/g, '"id":"$1"')) as AttendanceRecord[];
 
-  return records.map(({ id, workingDate }) => ({ id: String(id), workingDate }));
+  return records.map(({ id, workingDate, clockInTime }) => ({ id: String(id), workingDate, clockInTime }));
 }

@@ -15,6 +15,8 @@ export interface RecognizedFace {
 export interface AttendanceRecord {
   id: string;
   workingDate: string;
+  /** 출근하면 채워진다. 서버는 그날의 기록을 미리 만들어 두므로 기록이 있다고 출근한 것은 아니다. */
+  clockInTime?: string | null;
 }
 /** 출퇴근 응답에서 쓰는 값. leaveWorkAt = 퇴근 예상 시간, clockOutTime = 실제 퇴근 시간(퇴근 응답에만 있다). */
 export interface PunchTimes {
@@ -34,7 +36,7 @@ export interface PunchApi {
 export const NO_CLOCK_IN_TODAY = 'NO_CLOCK_IN_TODAY';
 
 export function pickTodayRecordId(records: AttendanceRecord[], today: string): string | undefined {
-  return records.findLast((record) => record.workingDate === today)?.id;
+  return records.findLast((record) => record.workingDate === today && !!record.clockInTime)?.id;
 }
 
 export function errorReason(error: unknown): string {
@@ -91,13 +93,18 @@ export function recordPunches(
   );
 }
 
+/** 서버 시각 문자열을 ms 로. 초 아래를 3자리로 잘라 마이크로초가 붙은 값도 어느 JS 엔진에서나 읽히게 한다. */
+function toMillis(value: string): number {
+  return new Date(value.replace(/(\.\d{3})\d+/, '$1')).getTime();
+}
+
 /** 실제 퇴근 시간이 퇴근 예상 시간보다 몇 분 이른지(올림). 이르지 않거나 값이 없거나 읽을 수 없으면 0. */
 export function earlyLeaveMinutes(outcome: PunchOutcome): number {
   if (outcome.status !== 'recorded' || !outcome.leaveWorkAt || !outcome.clockOutTime) {
     return 0;
   }
 
-  const early = new Date(outcome.leaveWorkAt).getTime() - new Date(outcome.clockOutTime).getTime();
+  const early = toMillis(outcome.leaveWorkAt) - toMillis(outcome.clockOutTime);
 
   return early > 0 ? Math.ceil(early / 60_000) : 0;
 }

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 
 import { Image } from 'expo-image';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Ionicons } from '@expo/vector-icons';
 
@@ -12,7 +12,9 @@ import { useUserSummary } from '@/domain/users/queries/users';
 import UserAvatar from '@/shared/components/avatar/UserAvatar';
 import FaceCamera, { CapturedPhoto } from '@/shared/components/camera/FaceCamera';
 import { SafeAreaView } from '@/shared/components/safe-area/SafeAreaView';
+import { useStore } from '@/shared/store/rootStore';
 import { type FaceErrorKey, faceErrorKey } from '@/utils/faceError';
+import { isFacesLocked } from '@/utils/pin';
 
 import cx from 'classnames';
 import { useTranslation } from 'react-i18next';
@@ -22,6 +24,10 @@ export default function FaceCapture() {
   const [faceVisible, setFaceVisible] = useState<boolean>(false);
   const [photo, setPhoto] = useState<CapturedPhoto>();
   const [errorKey, setErrorKey] = useState<FaceErrorKey>();
+
+  // store
+  const hasPin = useStore((store) => !!store.pin);
+  const facesUnlocked = useStore((store) => store.facesUnlocked);
 
   // hooks
   const { t } = useTranslation();
@@ -51,6 +57,11 @@ export default function FaceCapture() {
     setErrorKey(undefined);
     registerFace({ imageUri: photo.uri });
   };
+
+  // 이 화면은 탭 밖(루트)에 있어 주소로 바로 열 수 있다. PIN 으로 잠겨 있으면 얼굴 등록 탭의 입력 화면으로 보낸다
+  if (isFacesLocked(hasPin, facesUnlocked)) {
+    return <Redirect href="/faces" />;
+  }
 
   if (!photo) {
     return (

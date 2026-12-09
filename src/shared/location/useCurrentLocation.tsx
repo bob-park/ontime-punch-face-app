@@ -3,8 +3,11 @@ import { useEffect, useRef, useState } from 'react';
 import * as Location from 'expo-location';
 
 import type { Coords } from '@/utils/punch';
+import withTimeout from '@/utils/withTimeout';
 
 const CACHE_MAX_AGE_MS = 5 * 60 * 1_000;
+// 실내에서 위치가 끝내 잡히지 않으면 촬영 화면이 "확인 중" 에서 멈춘다. 이 시간 뒤에는 최근 위치로 넘어간다
+const POSITION_TIMEOUT_MS = 8_000;
 
 type LocationStatus = 'loading' | 'ready' | 'denied' | 'unavailable';
 
@@ -63,7 +66,12 @@ export default function useCurrentLocation() {
         last && handleStore(last);
       }
 
-      return handleStore(await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+      return handleStore(
+        await withTimeout(
+          Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+          POSITION_TIMEOUT_MS,
+        ),
+      );
     } catch (err) {
       console.error(err);
 

@@ -1,4 +1,4 @@
-import { useCallback, useContext } from 'react';
+import { useCallback, useContext, useRef } from 'react';
 
 import { Linking, ScrollView, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 
@@ -27,6 +27,9 @@ export default function Home() {
   // context
   const { userinfo } = useContext(AuthContext);
 
+  // ref
+  const lastPushAtRef = useRef<number>(0);
+
   // store
   const setFacesUnlocked = useStore((store) => store.setFacesUnlocked);
 
@@ -50,9 +53,12 @@ export default function Home() {
 
   // handle
   const handlePunch = (kind: PunchKind) => {
-    if (locationBlocked) {
+    // 빠르게 두 번 누르면 촬영 화면이 두 개 쌓여 요청이 두 번 나간다
+    if (locationBlocked || Date.now() - lastPushAtRef.current < 1_000) {
       return;
     }
+
+    lastPushAtRef.current = Date.now();
 
     router.push({ pathname: '/punch/capture', params: { kind } });
   };
