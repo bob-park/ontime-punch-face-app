@@ -38,7 +38,8 @@
   },
   "common": {
     "cancel": "Cancel",
-    "retry": "Retry"
+    "retry": "Retry",
+    "logout": "Log out"
   },
   "capture": {
     "guide": "Look at the screen",
@@ -76,6 +77,23 @@
       "duplicate": "This face is already registered to someone else",
       "image": "This photo can't be used. Try another one.",
       "retry": "Something went wrong. Try again shortly."
+    },
+    "preview": {
+      "target": "Registering for",
+      "check": "Check that exactly one face is shown and in focus.",
+      "register": "Register",
+      "retake": "Retake"
     }
+  },
+  "forbidden": {
+    "title": "Manager access required",
+    "description": "Only manager or admin accounts can use this app"
+  },
+  "profile": {
+    "theme": "Appearance",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "themeSystem": "System",
+    "version": "App version"
   }
 }
