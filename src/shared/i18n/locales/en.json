@@ -65,7 +65,8 @@
     "earlyLeaveStamp": "Early leave",
     "hours": "{{count}} h",
     "minutes": "{{count}} min",
-    "noAttendanceRecord": "There's no attendance record for today. Contact a manager."
+    "noAttendanceRecord": "There's no attendance record for today. Contact a manager.",
+    "alreadyClockedOut": "Already clocked out today"
   },
   "faces": {
     "users": "Users",

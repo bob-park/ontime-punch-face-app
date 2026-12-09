@@ -229,3 +229,17 @@ test('failureMessageKey: 아는 실패 사유는 안내 문구 키로, 모르는
   assert.equal(failureMessageKey('UNKNOWN'), 'result.failed');
   assert.equal(failureMessageKey('이미 출근 처리되었습니다.'), undefined);
 });
+
+test('퇴근: 오늘 기록에 이미 퇴근 시각이 있으면 ALREADY_CLOCKED_OUT, 퇴근 호출 없음', async () => {
+  const { api, calls } = fakeApi({
+    getRecords: async () => [
+      { id: '7', workingDate: TODAY, clockInTime: '2026-12-09T08:51:00', clockOutTime: '2026-12-09T18:02:00' },
+    ],
+  });
+
+  const outcomes = await recordPunches('OUT', [face(A)], coords, TODAY, api);
+
+  assert.deepEqual(outcomes, [{ face: face(A), status: 'failed', reason: 'ALREADY_CLOCKED_OUT' }]);
+  assert.equal(calls.clockOut.length, 0);
+  assert.equal(failureMessageKey('ALREADY_CLOCKED_OUT'), 'result.alreadyClockedOut');
+});

@@ -17,6 +17,8 @@ export interface AttendanceRecord {
   workingDate: string;
   /** 출근하면 채워진다. 서버는 그날의 기록을 미리 만들어 두므로 기록이 있다고 출근한 것은 아니다. */
   clockInTime?: string | null;
+  /** 퇴근하면 채워진다 */
+  clockOutTime?: string | null;
 }
 /** 출퇴근 응답에서 쓰는 값. leaveWorkAt = 퇴근 예상 시간, clockOutTime = 실제 퇴근 시간(퇴근 응답에만 있다). */
 export interface PunchTimes {
@@ -34,9 +36,15 @@ export interface PunchApi {
 }
 
 export const NO_CLOCK_IN_TODAY = 'NO_CLOCK_IN_TODAY';
+export const ALREADY_CLOCKED_OUT = 'ALREADY_CLOCKED_OUT';
+
+/** 오늘 출근이 찍힌 기록 중 마지막 것 */
+export function pickTodayRecord(records: AttendanceRecord[], today: string): AttendanceRecord | undefined {
+  return records.findLast((record) => record.workingDate === today && !!record.clockInTime);
+}
 
 export function pickTodayRecordId(records: AttendanceRecord[], today: string): string | undefined {
-  return records.findLast((record) => record.workingDate === today && !!record.clockInTime)?.id;
+  return pickTodayRecord(records, today)?.id;
 }
 
 export function errorReason(error: unknown): string {
@@ -71,11 +79,18 @@ export function recordPunches(
           times = await api.clockIn({ userUniqueId, workType: 'OFFICE', ...coords });
         } else {
           const records = await api.getRecords({ userUniqueId, startDate: today, endDate: today });
-          const attendanceRecordId = pickTodayRecordId(records, today);
+          const record = pickTodayRecord(records, today);
 
-          if (!attendanceRecordId) {
+          if (!record) {
             return { face, status: 'failed', reason: NO_CLOCK_IN_TODAY };
           }
+
+          // 이미 퇴근한 기록에 다시 퇴근을 보내지 않는다
+          if (record.clockOutTime) {
+            return { face, status: 'failed', reason: ALREADY_CLOCKED_OUT };
+          }
+
+          const attendanceRecordId = record.id;
 
           times = await api.clockOut({ userUniqueId, attendanceRecordId, ...coords });
         }
@@ -121,11 +136,13 @@ export function soundFor(outcomes: PunchOutcome[]): 'success' | 'warning' | 'fai
   return outcomes.some((outcome) => outcome.status === 'recorded') ? 'success' : 'failure';
 }
 
-export type FailureMessageKey = 'result.noClockInToday' | 'result.noAttendanceRecord' | 'result.failed';
+export type FailureMessageKey =
+  'result.noClockInToday' | 'result.alreadyClockedOut' | 'result.noAttendanceRecord' | 'result.failed';
 
 /** 실패 사유에 맞는 안내 문구 키. 모르는 서버 문구는 undefined (화면이 서버 문구를 그대로 보여 준다). */
 export function failureMessageKey(reason: string): FailureMessageKey | undefined {
   if (reason === NO_CLOCK_IN_TODAY) return 'result.noClockInToday';
+  if (reason === ALREADY_CLOCKED_OUT) return 'result.alreadyClockedOut';
   // 서버에 그날의 근태 기록이 만들어지지 않은 사용자 (출근 요청이 404 로 거절된다)
   if (reason.includes('No exist attendance record')) return 'result.noAttendanceRecord';
   if (reason === 'UNKNOWN') return 'result.failed';

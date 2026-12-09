@@ -65,7 +65,8 @@
     "earlyLeaveStamp": "조기 퇴근",
     "hours": "{{count}}시간",
     "minutes": "{{count}}분",
-    "noAttendanceRecord": "오늘 근태 기록이 없어 기록하지 못했습니다. 관리자에게 문의해 주세요."
+    "noAttendanceRecord": "오늘 근태 기록이 없어 기록하지 못했습니다. 관리자에게 문의해 주세요.",
+    "alreadyClockedOut": "이미 퇴근했습니다"
   },
   "faces": {
     "users": "사용자",
