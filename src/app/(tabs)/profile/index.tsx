@@ -96,6 +96,11 @@ export default function Info() {
           <Text className="text-content-secondary dark:text-content-secondary-dark text-base" numberOfLines={1}>
             {userinfo?.userId}
           </Text>
+          {!!userinfo?.email && (
+            <Text className="text-content-secondary dark:text-content-secondary-dark text-sm" numberOfLines={1}>
+              {userinfo.email}
+            </Text>
+          )}
           <View>
             <RoleBadge role={userinfo?.role} />
           </View>

@@ -18,6 +18,7 @@ interface UserSummary {
   id: string;
   userId: string;
   username: string;
+  email?: string;
   position?: { name: string };
   groups: { group: { name: string } }[];
 }

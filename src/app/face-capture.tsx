@@ -94,7 +94,8 @@ export default function FaceCapture() {
     );
   }
 
-  const caption = [user?.groups[0]?.group.name, user?.position?.name].filter(Boolean).join(' · ') || user?.userId;
+  const caption =
+    [user?.groups[0]?.group.name, user?.position?.name].filter(Boolean).join(' · ') || user?.email || user?.userId;
 
   return (
     <SafeAreaView className="bg-body dark:bg-body-dark flex size-full">

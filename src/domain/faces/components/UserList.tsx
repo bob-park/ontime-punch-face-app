@@ -25,7 +25,8 @@ const UserItem = ({
   selected,
   onPress,
 }: Readonly<{ user: UserSummary; selected: boolean; onPress: () => void }>) => {
-  const caption = [user.groups[0]?.group.name, user.position?.name].filter(Boolean).join(' · ') || user.userId;
+  const caption =
+    [user.groups[0]?.group.name, user.position?.name].filter(Boolean).join(' · ') || user.email || user.userId;
 
   return (
     <TouchableOpacity
