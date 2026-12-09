@@ -107,7 +107,9 @@
     "version": "앱 버전"
   },
   "clock": {
+    "dawn": "늦은 시간까지 고생 많아요",
     "morning": "좋은 아침이에요",
+    "lunch": "점심 맛있게 드세요",
     "afternoon": "좋은 오후예요",
     "evening": "수고하셨어요"
   }

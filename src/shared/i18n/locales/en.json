@@ -107,7 +107,9 @@
     "version": "App version"
   },
   "clock": {
+    "dawn": "Working late — take care",
     "morning": "Good morning",
+    "lunch": "Enjoy your lunch",
     "afternoon": "Good afternoon",
     "evening": "Good evening"
   }

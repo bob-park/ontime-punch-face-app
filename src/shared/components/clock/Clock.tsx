@@ -7,6 +7,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { useFonts } from 'expo-font';
 
 import dayjs from '@/shared/dayjs';
+import { greetingKey } from '@/utils/greeting';
 
 import cx from 'classnames';
 import { useColorScheme } from 'nativewind';
@@ -105,7 +106,7 @@ export default function Clock({ compact = false }: Readonly<{ compact?: boolean 
         </Text>
         <View className="bg-success-muted dark:bg-success-muted-dark mt-1 rounded-full px-3 py-1">
           <Text className="text-success-text dark:text-success-text-dark text-sm font-semibold">
-            {t(hour < 12 ? 'clock.morning' : hour < 18 ? 'clock.afternoon' : 'clock.evening')}
+            {t(greetingKey(hour))}
           </Text>
         </View>
       </View>
