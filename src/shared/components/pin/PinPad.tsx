@@ -66,7 +66,7 @@ export default function PinPad({
   };
 
   return (
-    <View className="bg-surface dark:bg-surface-dark rounded-container items-center gap-4 p-6">
+    <View className="bg-surface dark:bg-surface-dark rounded-container w-96 max-w-full items-center gap-4 p-8">
       <View className="size-12 items-center justify-center rounded-full bg-black/6 dark:bg-white/10">
         <Ionicons name="lock-closed-outline" size={24} color={iconColor} />
       </View>
@@ -132,14 +132,14 @@ export default function PinPad({
         {error ?? ' '}
       </Text>
 
-      <View className={cx('w-56 flex-row flex-wrap justify-between gap-y-3', { 'opacity-40': disabled })}>
+      <View className={cx('w-72 flex-row flex-wrap justify-between gap-y-3', { 'opacity-40': disabled })}>
         {KEYS.map((key, index) =>
           key === '' ? (
-            <View key={index} className="size-16" />
+            <View key={index} className="size-20" />
           ) : (
             <TouchableOpacity
               key={index}
-              className={cx('rounded-element size-16 items-center justify-center', {
+              className={cx('rounded-element size-20 items-center justify-center', {
                 'bg-body dark:bg-body-dark': key !== 'back',
               })}
               accessibilityRole="button"
@@ -148,9 +148,9 @@ export default function PinPad({
               onPress={() => handlePress(key)}
             >
               {key === 'back' ? (
-                <Ionicons name="backspace-outline" size={26} color={iconColor} />
+                <Ionicons name="backspace-outline" size={30} color={iconColor} />
               ) : (
-                <Text className="text-content dark:text-content-dark text-2xl font-semibold">{key}</Text>
+                <Text className="text-content dark:text-content-dark text-3xl font-semibold">{key}</Text>
               )}
             </TouchableOpacity>
           ),
