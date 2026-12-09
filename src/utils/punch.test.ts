@@ -6,6 +6,7 @@ import {
   type RecognizedFace,
   UNREGISTERED,
   errorReason,
+  isEarlyLeave,
   pickTodayRecordId,
   recordPunches,
   soundFor,
@@ -119,4 +120,53 @@ test('errorReason: detail, message, UNKNOWN 순', () => {
   assert.equal(errorReason({ detail: 'd', message: 'm' }), 'd');
   assert.equal(errorReason(new Error('m')), 'm');
   assert.equal(errorReason(undefined), 'UNKNOWN');
+});
+
+test('출근: 응답의 퇴근 예상 시간을 결과에 담는다', async () => {
+  const { api } = fakeApi({ clockIn: async () => ({ leaveWorkAt: '2026-12-09T18:00:00' }) });
+
+  const outcomes = await recordPunches('IN', [face(A)], coords, TODAY, api);
+
+  assert.deepEqual(outcomes, [{ face: face(A), status: 'recorded', leaveWorkAt: '2026-12-09T18:00:00' }]);
+});
+
+test('퇴근: 응답의 퇴근 예상 시간과 실제 퇴근 시간을 결과에 담는다', async () => {
+  const { api } = fakeApi({
+    getRecords: async () => [{ id: '7', workingDate: TODAY }],
+    clockOut: async () => ({ leaveWorkAt: '2026-12-09T18:00:00', clockOutTime: '2026-12-09T17:20:00' }),
+  });
+
+  const [outcome] = await recordPunches('OUT', [face(A)], coords, TODAY, api);
+
+  assert.deepEqual(outcome, {
+    face: face(A),
+    status: 'recorded',
+    leaveWorkAt: '2026-12-09T18:00:00',
+    clockOutTime: '2026-12-09T17:20:00',
+  });
+  assert.equal(isEarlyLeave(outcome), true);
+});
+
+test('isEarlyLeave: 실제 퇴근이 예상보다 이를 때만 참', () => {
+  const recorded = (leaveWorkAt?: string, clockOutTime?: string) =>
+    ({ face: face(A), status: 'recorded', leaveWorkAt, clockOutTime }) as const;
+
+  assert.equal(isEarlyLeave(recorded('2026-12-09T18:00:00', '2026-12-09T17:59:59')), true);
+  assert.equal(isEarlyLeave(recorded('2026-12-09T18:00:00', '2026-12-09T18:00:00')), false);
+  assert.equal(isEarlyLeave(recorded('2026-12-09T18:00:00', '2026-12-09T18:30:00')), false);
+  // 출근 응답(실제 퇴근 시간 없음)이나 값이 빠진 응답은 경고하지 않는다
+  assert.equal(isEarlyLeave(recorded('2026-12-09T18:00:00')), false);
+  assert.equal(isEarlyLeave(recorded(undefined, '2026-12-09T17:00:00')), false);
+  assert.equal(isEarlyLeave(recorded('nonsense', '2026-12-09T17:00:00')), false);
+  assert.equal(isEarlyLeave({ face: face(A), status: 'failed', reason: 'x' }), false);
+});
+
+test('soundFor: 조기 퇴근이 한 명이라도 있으면 경고음', () => {
+  assert.equal(
+    soundFor([
+      { face: face(A), status: 'recorded', leaveWorkAt: '2026-12-09T18:00:00', clockOutTime: '2026-12-09T18:05:00' },
+      { face: face(B), status: 'recorded', leaveWorkAt: '2026-12-09T18:00:00', clockOutTime: '2026-12-09T16:00:00' },
+    ]),
+    'warning',
+  );
 });

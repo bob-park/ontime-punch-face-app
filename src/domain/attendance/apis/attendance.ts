@@ -1,19 +1,23 @@
 import api, { generateAuthHeader, toSearchParams } from '@/shared/api';
 import type { AuthRequestHeader } from '@/shared/api/common.dto';
-import type { AttendanceRecord, Coords } from '@/utils/punch';
+import type { AttendanceRecord, Coords, PunchTimes } from '@/utils/punch';
 
 export async function clockIn(
   req: { userUniqueId: string; workType: 'OFFICE' } & Coords,
   { accessToken }: AuthRequestHeader,
-) {
-  await api.post('api/v2/attendance/records/clock/in', { headers: generateAuthHeader(accessToken), json: req });
+): Promise<PunchTimes> {
+  return api
+    .post('api/v2/attendance/records/clock/in', { headers: generateAuthHeader(accessToken), json: req })
+    .json<PunchTimes>();
 }
 
 export async function clockOut(
   req: { userUniqueId: string; attendanceRecordId: string } & Coords,
   { accessToken }: AuthRequestHeader,
-) {
-  await api.post('api/v2/attendance/records/clock/out', { headers: generateAuthHeader(accessToken), json: req });
+): Promise<PunchTimes> {
+  return api
+    .post('api/v2/attendance/records/clock/out', { headers: generateAuthHeader(accessToken), json: req })
+    .json<PunchTimes>();
 }
 
 export async function getAttendanceRecords(

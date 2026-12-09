@@ -16,13 +16,18 @@ export interface AttendanceRecord {
   id: string;
   workingDate: string;
 }
+/** 출퇴근 응답에서 쓰는 값. leaveWorkAt = 퇴근 예상 시간, clockOutTime = 실제 퇴근 시간(퇴근 응답에만 있다). */
+export interface PunchTimes {
+  leaveWorkAt?: string;
+  clockOutTime?: string;
+}
 export type PunchOutcome =
-  | { face: RecognizedFace; status: 'recorded' }
+  | ({ face: RecognizedFace; status: 'recorded' } & PunchTimes)
   | { face: RecognizedFace; status: 'unregistered' }
   | { face: RecognizedFace; status: 'failed'; reason: string };
 export interface PunchApi {
-  clockIn(req: { userUniqueId: string; workType: 'OFFICE' } & Coords): Promise<unknown>;
-  clockOut(req: { userUniqueId: string; attendanceRecordId: string } & Coords): Promise<unknown>;
+  clockIn(req: { userUniqueId: string; workType: 'OFFICE' } & Coords): Promise<PunchTimes | void>;
+  clockOut(req: { userUniqueId: string; attendanceRecordId: string } & Coords): Promise<PunchTimes | void>;
   getRecords(req: { userUniqueId: string; startDate: string; endDate: string }): Promise<AttendanceRecord[]>;
 }
 
@@ -58,8 +63,10 @@ export function recordPunches(
       }
 
       try {
+        let times: PunchTimes | void;
+
         if (kind === 'IN') {
-          await api.clockIn({ userUniqueId, workType: 'OFFICE', ...coords });
+          times = await api.clockIn({ userUniqueId, workType: 'OFFICE', ...coords });
         } else {
           const records = await api.getRecords({ userUniqueId, startDate: today, endDate: today });
           const attendanceRecordId = pickTodayRecordId(records, today);
@@ -68,10 +75,15 @@ export function recordPunches(
             return { face, status: 'failed', reason: NO_CLOCK_IN_TODAY };
           }
 
-          await api.clockOut({ userUniqueId, attendanceRecordId, ...coords });
+          times = await api.clockOut({ userUniqueId, attendanceRecordId, ...coords });
         }
 
-        return { face, status: 'recorded' };
+        return {
+          face,
+          status: 'recorded',
+          ...(times?.leaveWorkAt && { leaveWorkAt: times.leaveWorkAt }),
+          ...(times?.clockOutTime && { clockOutTime: times.clockOutTime }),
+        };
       } catch (error) {
         return { face, status: 'failed', reason: errorReason(error) };
       }
@@ -79,6 +91,17 @@ export function recordPunches(
   );
 }
 
-export function soundFor(outcomes: PunchOutcome[]): 'success' | 'failure' {
+/** 실제 퇴근 시간이 퇴근 예상 시간보다 이르면 참. 값이 없거나 읽을 수 없으면 경고하지 않는다. */
+export function isEarlyLeave(outcome: PunchOutcome): boolean {
+  if (outcome.status !== 'recorded' || !outcome.leaveWorkAt || !outcome.clockOutTime) {
+    return false;
+  }
+
+  return new Date(outcome.clockOutTime).getTime() < new Date(outcome.leaveWorkAt).getTime();
+}
+
+export function soundFor(outcomes: PunchOutcome[]): 'success' | 'warning' | 'failure' {
+  if (outcomes.some(isEarlyLeave)) return 'warning';
+
   return outcomes.some((outcome) => outcome.status === 'recorded') ? 'success' : 'failure';
 }
