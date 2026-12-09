@@ -44,7 +44,9 @@ export default function Forbidden() {
             <Text className="text-content dark:text-content-dark text-base font-semibold" numberOfLines={1}>
               {userinfo?.name} · {userinfo?.userId}
             </Text>
-            <RoleBadge role={userinfo?.role} />
+            <View className="items-start">
+              <RoleBadge role={userinfo?.role} />
+            </View>
           </View>
         </View>
 

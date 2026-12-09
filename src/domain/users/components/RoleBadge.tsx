@@ -16,7 +16,7 @@ export default function RoleBadge({ role = 'ROLE_USER' }: Readonly<{ role?: User
   const label = roles.find((item) => item.type === role)?.description || t(`role.${role}`);
 
   return (
-    <View className="bg-info-muted dark:bg-info-muted-dark h-6 justify-center self-start rounded-full px-2.5">
+    <View className="bg-info-muted dark:bg-info-muted-dark h-6 justify-center rounded-full px-2.5">
       <Text className="text-info-text dark:text-info-text-dark text-xs font-semibold" numberOfLines={1}>
         {label}
       </Text>
