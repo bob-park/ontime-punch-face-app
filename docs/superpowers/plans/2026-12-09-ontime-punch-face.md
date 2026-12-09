@@ -51,6 +51,10 @@
 - 아바타 사진이 없으면 이름 첫 글자를 보여 준다(`UserAvatar` 의 `name`).
 - 시뮬레이터 확인 완료(iPad Pro 11, 가로): 출퇴근 첫 화면(세 칸), 결과 화면(가짜 값), 프로필, 얼굴 등록 목록(실제 사용자 API). 미확인: 세로·dark·en 전 화면, 얼굴 상세·등록·삭제, 권한 없음 화면, 촬영(기기 필요), Android 전부.
 
+- **실제 기기(iPad Pro 12.9 3세대, iPadOS 26.7.3) 확인, 2026-12-09 밤**: 얼굴 등록·인식·퇴근이 동작함을 사용자가 확인. 기기에서 찾아 고친 것 — (1) Expo `fetch` 는 `{ uri, name, type }` 폼 파트를 받지 않아 `expo-file-system` 의 `File` 로 보낸다, (2) 출근 기록 조회는 `.text()` 로 받되 `Accept: application/json` 을 명시한다(없으면 406). 얼굴 API gateway 경로 `/api/faces` 는 실제로 맞다. 기기 빌드는 `expo run:ios` 가 서명 인증서 없음으로 실패해 `xcodebuild -allowProvisioningUpdates DEVELOPMENT_TEAM=BQ7GXB2QRT` 로 했다.
+- 오늘자 근태 기록이 없는 사용자는 출근이 서버에서 `404 No exist attendance record` 로 거절된다(서버 데이터 조건). 카드에는 서버 문구가 그대로 보인다.
+- 그 밖에 추가된 것: 출근·퇴근 버튼(원형 아이콘), 시계(웃는 얼굴 + 초 고리, 숫자 글꼴 Fredoka, 토·일 색), 로딩 고리(`LoadingRing`), 로그아웃 확인, 프로필 테마 미리보기 타일. 시안은 `docs/superpowers/mockups/`.
+
 ### 알려진 문제
 
 - 두 번째 기기(2026-12-09 밤): CocoaPods(brew)와 iOS 27.2 시뮬레이터 런타임을 설치해 iPad Pro 11 시뮬레이터(`OPF iPad 11`)에서 빌드·실행했다. `xcode-select` 가 CommandLineTools 를 가리키므로 명령 앞에 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` 를 붙인다. typed routes 포함 `tsc` 통과. Android SDK·ffmpeg 는 없다(Android 확인 불가).
