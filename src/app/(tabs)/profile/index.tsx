@@ -7,6 +7,7 @@ import Constants from 'expo-constants';
 import { useFocusEffect } from 'expo-router';
 
 import PinSetupModal, { type PinSetupMode } from '@/domain/pin/components/PinSetupModal';
+import RoleBadge from '@/domain/users/components/RoleBadge';
 import UserAvatar from '@/shared/components/avatar/UserAvatar';
 import { SafeAreaView } from '@/shared/components/safe-area/SafeAreaView';
 import { AuthContext } from '@/shared/providers/auth/AuthProvider';
@@ -95,10 +96,8 @@ export default function Info() {
           <Text className="text-content-secondary dark:text-content-secondary-dark text-base" numberOfLines={1}>
             {userinfo?.userId}
           </Text>
-          <View className="bg-info-muted dark:bg-info-muted-dark rounded-inner px-2.5 py-1">
-            <Text className="text-info-text dark:text-info-text-dark text-sm font-semibold">
-              {t(`role.${userinfo?.role ?? 'ROLE_USER'}`)}
-            </Text>
+          <View>
+            <RoleBadge role={userinfo?.role} />
           </View>
           <TouchableOpacity
             className="border-error dark:border-error-dark rounded-element mt-3 min-h-11 items-center justify-center border px-6"

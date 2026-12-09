@@ -4,6 +4,7 @@ import { Text, TouchableOpacity, View } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
 
+import RoleBadge from '@/domain/users/components/RoleBadge';
 import UserAvatar from '@/shared/components/avatar/UserAvatar';
 import { SafeAreaView } from '@/shared/components/safe-area/SafeAreaView';
 import { AuthContext } from '@/shared/providers/auth/AuthProvider';
@@ -39,13 +40,11 @@ export default function Forbidden() {
 
         <View className="bg-body dark:bg-body-dark rounded-element w-full flex-row items-center gap-3 p-3">
           <UserAvatar userUniqueId={userinfo?.sub} name={userinfo?.name} />
-          <View className="flex-1">
+          <View className="flex-1 gap-1">
             <Text className="text-content dark:text-content-dark text-base font-semibold" numberOfLines={1}>
               {userinfo?.name} · {userinfo?.userId}
             </Text>
-            <Text className="text-content-secondary dark:text-content-secondary-dark text-sm">
-              {t(`role.${userinfo?.role ?? 'ROLE_USER'}`)}
-            </Text>
+            <RoleBadge role={userinfo?.role} />
           </View>
         </View>
 

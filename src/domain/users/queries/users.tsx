@@ -2,8 +2,8 @@ import { useContext } from 'react';
 
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
-import { getUserSummaries, getUserSummary } from '@/domain/users/apis/users';
-import { UserSummary } from '@/domain/users/apis/users.dto';
+import { getRoles, getUserSummaries, getUserSummary } from '@/domain/users/apis/users';
+import { Role, UserSummary } from '@/domain/users/apis/users.dto';
 import { getNextPageParams } from '@/shared/api';
 import { PagedModel } from '@/shared/api/common.dto';
 import { AuthContext } from '@/shared/providers/auth/AuthProvider';
@@ -45,4 +45,17 @@ export function useUserSummary({ id }: { id?: string }) {
   });
 
   return { user: data, isLoading };
+}
+
+export function useRoles() {
+  const { accessToken } = useContext(AuthContext);
+
+  const { data } = useQuery<Role[]>({
+    queryKey: ['roles'],
+    queryFn: () => getRoles({ accessToken }),
+    enabled: !!accessToken,
+    staleTime: USER_SUMMARY_STALE_TIME,
+  });
+
+  return { roles: data ?? [] };
 }

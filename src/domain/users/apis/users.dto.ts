@@ -23,3 +23,9 @@ interface UserSummary {
 }
 
 export type { UserDetail, UserRoleDetail, UserSummary };
+
+export interface Role {
+  id: number;
+  type: string;
+  description?: string;
+}

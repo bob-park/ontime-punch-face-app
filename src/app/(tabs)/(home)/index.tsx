@@ -8,6 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 import PunchButton from '@/domain/attendance/components/PunchButton';
 import RecentPunchList from '@/domain/attendance/components/RecentPunchList';
+import RoleBadge from '@/domain/users/components/RoleBadge';
 import UserAvatar from '@/shared/components/avatar/UserAvatar';
 import Clock from '@/shared/components/clock/Clock';
 import { SafeAreaView } from '@/shared/components/safe-area/SafeAreaView';
@@ -84,9 +85,12 @@ export default function Home() {
           <Text className="text-content-secondary dark:text-content-secondary-dark text-sm font-medium">
             {t('home.account')}
           </Text>
-          <Text className="text-content dark:text-content-dark text-lg font-semibold" numberOfLines={1}>
-            {userinfo?.name} · {t(`role.${userinfo?.role ?? 'ROLE_USER'}`)}
-          </Text>
+          <View className="flex-row items-center gap-2">
+            <Text className="text-content dark:text-content-dark shrink text-lg font-semibold" numberOfLines={1}>
+              {userinfo?.name}
+            </Text>
+            <RoleBadge role={userinfo?.role} />
+          </View>
         </View>
       </View>
     </>
