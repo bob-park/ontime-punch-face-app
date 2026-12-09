@@ -10,6 +10,45 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-09-ontime-punch-face-design.md` — 실행자는 이 계획과 함께 읽는다. 목업은 `.superpowers/brainstorm/35126-1796796956/content/` 의 `home-final.html`, `capture-result.html`, `face-register.html`, `app-icon.html`.
 
+## 진행 상황 (2026-12-09 저녁 기준)
+
+다른 기기에서 이어서 할 때 여기부터 읽는다. (`.superpowers/` 는 git 에 없으므로 이 절이 기록이다.)
+
+| Task | 상태 | 남은 것 |
+| --- | --- | --- |
+| 1 앱 정체성 | 완료 (`ff3069d`) | — |
+| 2 카메라 | 코드 작성, iOS 시뮬레이터 빌드·설치 성공 | Android 빌드 미실행, 실제 기기 감지 확인, gateway 확인(Step 6) 전부 미실시 |
+| 3 순수 로직 | 완료, `yarn test` 12/12 | — |
+| 4 API | 코드 작성 | 실제 호출 확인 미실시 (얼굴 API 경로 `api/faces` 는 가정) |
+| 5 시안 승인 | 시안 작성: `docs/superpowers/mockups/remaining-screens.html` | **사용자 선택 대기** (1 권한 없음, 2 프로필, 3 등록 미리보기, 4 좁은 화면 출퇴근) |
+| 6 인증 | 역할 가드·세션 유지·keep-awake 작성 | `src/app/forbidden.tsx` 없음(시안 승인 후) → `tsc` 오류 2건 |
+| 7 위치·상태 | 코드 작성 | 화면에서 미확인 |
+| 8 첫 화면 | 넓은 화면(세 칸/두 칸) 작성, 좁은 화면은 4A 형태로 임시 | 시안 4 선택 반영, 시뮬레이터 확인 |
+| 9 효과음 | mp3 생성, hook 작성 | 재생 미확인 |
+| 10 촬영·기록 | 코드 작성 | 기기 확인 |
+| 11 결과 | 코드 작성 | 시뮬레이터·기기 확인 |
+| 12 얼굴 등록 | 목록·상세·사진첩 등록·삭제 작성, `faceErrorKey` 테스트 통과 | `src/app/face-capture.tsx` 없음(시안 3 승인 후) → `tsc` 오류 1건 |
+| 13 프로필 | 미착수 (시안 2 승인 후) | |
+| 14 아이콘·스플래시 | 미착수 | |
+| 15 마무리 | 미착수 | |
+
+### 계획과 달라진 결정
+
+- **iOS 얼굴 감지는 MLKit 을 쓰지 않는다.** GoogleMLKit 에 Apple Silicon 시뮬레이터용 바이너리가 없어 링크하면 시뮬레이터 빌드가 전부 실패한다. iOS 는 VisionCamera 내장 감지(`useObjectOutput({ types: ['face'] })`, `FaceCamera.ios.tsx`), Android 는 MLKit 플러그인(`FaceCamera.tsx`)을 쓰고, 플러그인은 `react-native.config.js` 로 iOS 링크에서 제외했다. 촬영 판정은 `useFaceTrigger.tsx` 공용. 기기 내 감지(방법 1)는 유지된다. iOS 쪽 얼굴 크기는 카메라 좌표 비율이라 `MIN_FACE_RATIO` 는 기기에서 조정이 필요할 수 있다.
+- `npx expo install` 은 yarn v1 을 호출해 실패한다. `yarn add <패키지>@<SDK 58 버전>` 으로 설치한다. `react-native-nitro-image` 를 추가했다(VisionCamera peer).
+- `punch/_layout.tsx` 는 만들지 않았다. `punch/capture`, `punch/result` 는 루트 Stack 의 화면이고 결과 화면은 `router.back()` 으로 첫 화면에 돌아간다.
+- `UserSummary.groups` 는 `{ group: { name } }[]` (OpenAPI 기준).
+- 출퇴근 기록 `id` 는 항상 응답 텍스트에서 문자열로 바꿔 파싱한다(64비트 대비).
+- `attendance.dto.ts` 는 만들지 않았다(타입은 `src/utils/punch.ts`).
+
+### 알려진 문제
+
+- **아이콘 글꼴 오류(미해결 확인)**: `TypeError: Cannot read property 'getAssetByID' of undefined`. 원인은 `react-native-css` 3.1.0-rc 가 `'react-native'` import 를 자체 export 목록으로 바꾸는데 RN 0.88 의 `AssetRegistry` 가 빠져 있어서다(rc.1 도 동일). `metro.config.js` 에 `expo-asset` 만 원본을 쓰게 하는 우회를 넣었지만 **적용 후 화면 확인을 못 했다**(시뮬레이터가 멈춤). `npx expo start --dev-client --clear` 로 다시 띄워 로그인 버튼의 아이콘이 보이는지 확인할 것.
+- 시뮬레이터 실행: Xcode 27 에는 Simulator.app 이 없고 `simctl` 이 부팅 직후 한동안 멈춘다. 앱 열기는 `xcrun simctl openurl <udid> "exp+ontime-punch-face-app://?__expo_url=http%3A%2F%2Flocalhost%3A8081&__expo_disable_fab=1&__expo_disable_onboarding=1"`.
+- 로그인 이후 화면은 한 번도 실행해 보지 못했다(계정 필요). 인증 서버 client 에 scope `users:read:summary` 와 redirect URI `ontimepunchface://callback`, `ontimepunchface://login` 등록이 필요하다.
+
+---
+
 ## Global Constraints
 
 - 브랜치 `feature/checked-in-face` 에서 작업한다. worktree·새 브랜치 금지. push 는 사용자가 요청할 때만.

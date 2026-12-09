@@ -1,0 +1,160 @@
+<!doctype html><meta charset="utf-8"><title>OnTime Punch Face — 남은 화면 시안</title>
+<style>body{font-family:-apple-system,system-ui,sans-serif;background:#1c1c1e;color:#eee;padding:24px}.subtitle,.card-body p{color:#aaa;font-size:14px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(480px,1fr));gap:16px}.card{background:#2c2c2e;border-radius:12px;overflow:hidden}.card-image{background:#3a3a3c}.card-body{padding:12px 16px}.card-body h3{margin:0 0 4px;font-size:16px}</style>
+<style>
+  .card-image { height: auto !important; min-height: 0 !important; aspect-ratio: auto !important; }
+  .ipad { zoom: 1.5; }
+  .status span { color: #000 !important; }
+  .wrap { overflow-x: auto; padding: 20px; display: flex; justify-content: center; }
+  .ipad { width: 720px; height: 540px; flex: none; background: #f1f1f1; border-radius: 26px; border: 10px solid #1b1b1b; box-sizing: border-box; position: relative;
+    font-family: Figtree, -apple-system, system-ui, sans-serif; color: #000; display: flex; flex-direction: column; overflow: hidden; text-align: left; }
+  .ipad * { box-sizing: border-box; }
+  .status { display: flex; justify-content: space-between; padding: 8px 20px 0; font-size: 10px; font-weight: 600; }
+  .body { flex: 1; display: flex; gap: 16px; padding: 16px 24px 84px; }
+  .col { display: flex; flex-direction: column; gap: 12px; }
+  .cardx { background: #fff; border-radius: 16px; padding: 16px; }
+  .clock { font-size: 72px; font-weight: 600; line-height: 1.05; }
+  .sec { color: #474747; font-size: 13px; }
+  .lbl { font-size: 11px; color: #6a6a6a; font-weight: 500; }
+  .val { font-size: 14px; font-weight: 600; margin-top: 2px; }
+  .btn { border-radius: 16px; display: flex; align-items: center; justify-content: center; gap: 14px; font-weight: 600; flex: 1; }
+  .btn.v { flex-direction: column; gap: 10px; }
+  .btn small { display: block; font-size: 12px; font-weight: 400; opacity: .7; margin-top: 2px; }
+  .in { background: #1b1b1b; color: #fff; }
+  .out { background: #fff; color: #000; border: 1px solid #d4d4d4; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid #00000014; font-size: 13px; }
+  .row:last-child { border-bottom: 0; }
+  .av { width: 30px; height: 30px; border-radius: 999px; background: #d4d4d4; flex: none; }
+  .badge { border-radius: 8px; padding: 2px 8px; font-size: 11px; font-weight: 600; }
+  .ok { background: #bce0bb; color: #2f7d33; } .info { background: #b9d7ff; color: #0067ce; }
+  /* iOS native tab bar (floating glass) */
+  .tabbar { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; gap: 4px; padding: 5px;
+    background: rgba(255,255,255,.72); backdrop-filter: blur(16px); border-radius: 999px; border: 1px solid #ffffffcc; box-shadow: 0 6px 24px rgba(0,0,0,.12); }
+  .tabbar div { width: 92px; padding: 6px 0 5px; border-radius: 999px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; font-weight: 500; color: #6a6a6a; }
+  .tabbar .on { background: #0000000f; color: #1b1b1b; font-weight: 600; }
+  .tabbar svg { width: 22px; height: 22px; }
+  svg.ic { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+</style>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+  <symbol id="i-face" viewBox="0 0 24 24"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M9 10v1M15 10v1M9 15c1.8 1.4 4.2 1.4 6 0"/></symbol>
+  <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4-6 8-6s7 1.5 8 6"/></symbol>
+  <symbol id="i-in" viewBox="0 0 24 24"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M4 12h11M11 8l4 4-4 4"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="M9 12h11M16 8l4 4-4 4"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></symbol>
+</svg>
+
+<style>
+  .ipad { zoom: 1 !important; width: 430px; height: 320px; border-width: 7px; border-radius: 20px; }
+  .ph { width: 230px; height: 460px; flex: none; background: #f1f1f1; border-radius: 30px; border: 7px solid #1b1b1b; box-sizing: border-box; position: relative; font-family: Figtree, -apple-system, system-ui, sans-serif; color: #000; display: flex; flex-direction: column; overflow: hidden; text-align: left; padding: 26px 12px 62px; gap: 8px; }
+  .ph * { box-sizing: border-box; } .ph .tabbar div { width: 62px; font-size: 9px; } .ph .tabbar { bottom: 10px; } .ph .tabbar svg { width: 18px; height: 18px; }
+  .ctr { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 20px; }
+  .pbtn { background: #1b1b1b; color: #fff; border-radius: 12px; padding: 10px 22px; font-size: 13px; font-weight: 600; text-align: center; }
+  .gbtn { background: #fff; border: 1px solid #d4d4d4; border-radius: 12px; padding: 10px 22px; font-size: 13px; font-weight: 600; text-align: center; }
+  .ebtn { color: #c8372d; border: 1px solid #c8372d55; border-radius: 12px; padding: 10px 22px; font-size: 13px; font-weight: 600; text-align: center; background: #fff; }
+  .t1 { font-size: 18px; font-weight: 600; } .t2 { font-size: 12px; color: #474747; }
+  .photo { background: linear-gradient(160deg,#8d99a6,#5b6672); border-radius: 12px; position: relative; overflow: hidden; }
+  .fb { position: absolute; border: 2px solid #64af4c; border-radius: 8px; }
+  .sect { margin: 36px 0 6px; padding-top: 20px; border-top: 1px solid #0002; }
+  .lrow { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid #00000014; font-size: 12px; } .lrow:last-child { border: 0; }
+  .seg { display: flex; background: #e9e9e9; border-radius: 10px; padding: 3px; font-size: 11px; font-weight: 600; } .seg div { flex: 1; text-align: center; padding: 5px 0; border-radius: 8px; color: #6a6a6a; } .seg .on { background: #fff; color: #000; }
+  .lock { width: 46px; height: 46px; border-radius: 999px; background: #ffe2b0; color: #9a5b00; display: flex; align-items: center; justify-content: center; }
+</style>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.500 4.500L19 7.500"/></symbol>
+</svg>
+
+<h2>남은 화면 시안</h2>
+<p class="subtitle">화면 네 가지마다 A·B·C 중 하나씩 골라 주세요. 색·모서리·탭은 앞에서 확정한 것과 같습니다.</p>
+
+<h3 class="sect">1. 관리자 권한 없음</h3>
+<div class="cards">
+  <div class="card" data-choice="1A" onclick="toggleSelect(this)"><div class="card-image wrap"><div class="ipad">
+    <div class="ctr"><div class="lock"><svg class="ic" width="24" height="24"><use href="#i-lock"/></svg></div><div class="t1">관리자 권한이 없습니다</div><div class="t2">매니저 이상 권한 계정만 사용할 수 있습니다</div><div class="pbtn" style="margin-top:8px">로그아웃</div></div>
+  </div></div><div class="card-body"><h3>1A · 가운데 안내</h3><p>아이콘, 제목, 설명, 로그아웃 버튼만 가운데에.</p></div></div>
+
+  <div class="card" data-choice="1B" onclick="toggleSelect(this)"><div class="card-image wrap"><div class="ipad">
+    <div class="ctr"><div class="cardx" style="width:270px;display:flex;flex-direction:column;gap:10px;align-items:center"><div class="lock"><svg class="ic" width="24" height="24"><use href="#i-lock"/></svg></div><div class="t1">관리자 권한이 없습니다</div><div class="t2">매니저 이상 권한 계정만 사용할 수 있습니다</div>
+      <div style="display:flex;gap:8px;align-items:center;background:#f1f1f1;border-radius:12px;padding:8px 12px;width:100%"><div class="av"></div><div style="text-align:left"><div class="val" style="margin:0;font-size:12px">박현우 · hwpark</div><div class="lbl">일반 사용자</div></div></div>
+      <div class="pbtn" style="width:100%">로그아웃</div></div></div>
+  </div></div><div class="card-body"><h3>1B · 카드 + 로그인 계정</h3><p>어떤 계정으로 들어왔는지(이름·역할)를 같이 보여 줍니다.</p></div></div>
+
+  <div class="card" data-choice="1C" onclick="toggleSelect(this)"><div class="card-image wrap"><div class="ipad">
+    <div style="flex:1;display:flex"><div style="flex:1;background:#1b1b1b;color:#fff;display:flex;flex-direction:column;justify-content:center;padding:24px;gap:8px"><svg class="ic" width="30" height="30"><use href="#i-lock"/></svg><div class="t1">관리자 권한이<br>없습니다</div></div>
+    <div style="flex:1.2;display:flex;flex-direction:column;justify-content:center;padding:22px;gap:12px"><div class="t2">매니저 이상 권한 계정만 사용할 수 있습니다. 다른 계정으로 로그인하려면 로그아웃해 주세요.</div><div class="lbl">현재 계정: 박현우 · 일반 사용자</div><div class="pbtn">로그아웃</div></div></div>
+  </div></div><div class="card-body"><h3>1C · 좌우 분할</h3><p>왼쪽 어두운 면에 제목, 오른쪽에 설명과 버튼.</p></div></div>
+</div>
+
+<h3 class="sect">2. 프로필</h3>
+<div class="cards">
+  <div class="card" data-choice="2A" onclick="toggleSelect(this)"><div class="card-image wrap"><div class="ipad">
+    <div class="body" style="padding:14px 90px 64px;flex-direction:column;gap:10px">
+      <div class="cardx" style="display:flex;gap:12px;align-items:center;padding:12px"><div class="av" style="width:42px;height:42px"></div><div><div class="val" style="margin:0">김관리</div><div class="lbl">manager01 · 매니저</div></div></div>
+      <div class="cardx" style="padding:4px 12px"><div class="lrow"><span>화면 테마</span><b>시스템 설정 ›</b></div><div class="lrow"><span>앱 버전</span><span class="lbl">1.0.0</span></div></div>
+      <div class="ebtn">로그아웃</div>
+    </div>
+    <div class="tabbar"><div><svg class="ic"><use href="#i-clock"/></svg>출퇴근</div><div><svg class="ic"><use href="#i-face"/></svg>얼굴 등록</div><div class="on"><svg class="ic"><use href="#i-person"/></svg>프로필</div></div>
+  </div></div><div class="card-body"><h3>2A · 한 줄 목록</h3><p>가운데 좁은 한 칸. 테마는 눌러서 고르는 목록.</p></div></div>
+
+  <div class="card" data-choice="2B" onclick="toggleSelect(this)"><div class="card-image wrap"><div class="ipad">
+    <div class="body" style="padding:14px 18px 64px;gap:12px">
+      <div class="cardx" style="flex:.8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px"><div class="av" style="width:56px;height:56px"></div><div class="val">김관리</div><div class="lbl">manager01</div><span class="badge info">매니저</span><div class="ebtn" style="margin-top:8px;padding:7px 18px">로그아웃</div></div>
+      <div class="col" style="flex:1.2"><div class="cardx"><div class="lbl" style="margin-bottom:6px">화면 테마</div><div class="seg"><div>라이트</div><div>다크</div><div class="on">시스템</div></div></div><div class="cardx"><div class="lrow" style="padding:0"><span>앱 버전</span><span class="lbl">1.0.0</span></div></div></div>
+    </div>
+    <div class="tabbar"><div><svg class="ic"><use href="#i-clock"/></svg>출퇴근</div><div><svg class="ic"><use href="#i-face"/></svg>얼굴 등록</div><div class="on"><svg class="ic"><use href="#i-person"/></svg>프로필</div></div>
+  </div></div><div class="card-body"><h3>2B · 두 칸 + 테마 바로 선택</h3><p>왼쪽 계정 카드, 오른쪽 설정. 테마는 세 칸 버튼으로 한 번에.</p></div></div>
+
+  <div class="card" data-choice="2C" onclick="toggleSelect(this)"><div class="card-image wrap"><div class="ipad">
+    <div class="body" style="padding:14px 60px 64px;flex-direction:column;gap:10px">
+      <div style="display:flex;gap:12px;align-items:center"><div class="av" style="width:46px;height:46px"></div><div style="flex:1"><div class="t1" style="font-size:16px">김관리</div><div class="lbl">manager01 · 매니저</div></div><div class="ebtn" style="padding:7px 14px;font-size:12px">로그아웃</div></div>
+      <div class="cardx"><div class="lbl" style="margin-bottom:6px">화면 테마</div><div class="seg"><div>라이트</div><div>다크</div><div class="on">시스템</div></div></div>
+      <div class="lbl" style="text-align:center">OnTime Punch Face 1.0.0</div>
+    </div>
+    <div class="tabbar"><div><svg class="ic"><use href="#i-clock"/></svg>출퇴근</div><div><svg class="ic"><use href="#i-face"/></svg>얼굴 등록</div><div class="on"><svg class="ic"><use href="#i-person"/></svg>프로필</div></div>
+  </div></div><div class="card-body"><h3>2C · 머리줄 + 테마</h3><p>계정과 로그아웃을 위 한 줄에, 아래에 테마. 가장 간단.</p></div></div>
+</div>
+
+<h3 class="sect">3. 얼굴 등록 — 촬영 후 미리보기</h3>
+<div class="cards">
+  <div class="card" data-choice="3A" onclick="toggleSelect(this)"><div class="card-image wrap"><div class="ipad" style="background:#000">
+    <div class="photo" style="position:absolute;inset:0;border-radius:0"><div class="fb" style="left:38%;top:22%;width:24%;height:42%"></div></div>
+    <div style="position:absolute;left:0;right:0;bottom:0;padding:14px;display:flex;gap:10px;justify-content:center;background:linear-gradient(#0000,#000a)"><div class="gbtn">다시 찍기</div><div class="pbtn" style="background:#fff;color:#000">박현우로 등록</div></div>
+  </div></div><div class="card-body"><h3>3A · 전체 화면 사진</h3><p>사진을 화면 가득, 버튼은 아래에 겹쳐서.</p></div></div>
+
+  <div class="card" data-choice="3B" onclick="toggleSelect(this)"><div class="card-image wrap"><div class="ipad">
+    <div class="body" style="padding:16px;gap:14px"><div class="photo" style="flex:1.3"><div class="fb" style="left:34%;top:20%;width:32%;height:48%"></div></div>
+    <div class="col" style="flex:1;justify-content:center"><div class="lbl">등록 대상</div><div style="display:flex;gap:8px;align-items:center"><div class="av"></div><div><div class="val" style="margin:0">박현우</div><div class="lbl">개발팀 · 팀장</div></div></div><div class="t2" style="margin:6px 0">얼굴이 테두리 안에 또렷하게 나왔는지 확인해 주세요.</div><div class="pbtn">등록</div><div class="gbtn">다시 찍기</div></div></div>
+  </div></div><div class="card-body"><h3>3B · 사진 + 대상 확인</h3><p>왼쪽 사진, 오른쪽에 누구로 등록하는지와 버튼. 실수 등록을 줄입니다.</p></div></div>
+
+  <div class="card" data-choice="3C" onclick="toggleSelect(this)"><div class="card-image wrap"><div class="ipad" style="background:#0009">
+    <div class="ctr"><div class="cardx" style="width:230px;display:flex;flex-direction:column;gap:10px;padding:12px"><div class="photo" style="height:130px"><div class="fb" style="left:34%;top:16%;width:32%;height:60%"></div></div><div class="val" style="margin:0;text-align:center">박현우로 등록할까요?</div><div style="display:flex;gap:8px"><div class="gbtn" style="flex:1;padding:9px 0">다시 찍기</div><div class="pbtn" style="flex:1;padding:9px 0">등록</div></div></div></div>
+  </div></div><div class="card-body"><h3>3C · 가운데 확인 창</h3><p>카메라 위에 작은 확인 창이 뜹니다.</p></div></div>
+</div>
+
+<h3 class="sect">4. 좁은 화면(폰·태블릿 세로)의 출퇴근 화면</h3>
+<p class="subtitle">얼굴 등록은 좁은 화면에서 목록 → 사람을 누르면 상세로 넘어가는 일반적인 방식으로 하겠습니다(제 판단).</p>
+<div class="cards">
+  <div class="card" data-choice="4A" onclick="toggleSelect(this)"><div class="card-image wrap"><div class="ph">
+    <div class="sec" style="font-size:10px">2026년 12월 9일 수요일</div><div class="clock" style="font-size:34px">08:52<span style="font-size:14px;color:#919191">:07</span></div>
+    <div class="cardx" style="padding:8px 10px"><div class="lbl">현재 위치</div><div class="val" style="font-size:11px">서울 금천구 가산디지털1로 168</div></div>
+    <div class="btn in" style="font-size:18px;flex:none;height:74px">출근</div><div class="btn out" style="font-size:18px;flex:none;height:74px">퇴근</div>
+    <div class="cardx" style="padding:8px 10px;flex:1;overflow:hidden"><div style="font-size:11px;font-weight:600">방금 기록</div><div class="row" style="font-size:11px;padding:5px 0"><div class="av" style="width:20px;height:20px"></div><b style="flex:1">박현우</b><span class="badge ok">출근</span></div><div class="row" style="font-size:11px;padding:5px 0"><div class="av" style="width:20px;height:20px"></div><b style="flex:1">이서연</b><span class="badge ok">출근</span></div></div>
+    <div class="tabbar"><div class="on"><svg class="ic"><use href="#i-clock"/></svg>출퇴근</div><div><svg class="ic"><use href="#i-face"/></svg>얼굴 등록</div><div><svg class="ic"><use href="#i-person"/></svg>프로필</div></div>
+  </div></div><div class="card-body"><h3>4A · 위에서 아래로</h3><p>시계 → 위치 → 출근 → 퇴근 → 방금 기록 순으로 쌓고, 길면 스크롤.</p></div></div>
+
+  <div class="card" data-choice="4B" onclick="toggleSelect(this)"><div class="card-image wrap"><div class="ph">
+    <div style="display:flex;justify-content:space-between;align-items:end"><div class="clock" style="font-size:28px">08:52</div><div class="lbl" style="text-align:right;font-size:9px">12월 9일 수<br>가산디지털1로 168</div></div>
+    <div style="display:flex;gap:8px;flex:1.2"><div class="btn in v" style="font-size:18px"><svg class="ic" width="28" height="28"><use href="#i-in"/></svg>출근</div><div class="btn out v" style="font-size:18px"><svg class="ic" width="28" height="28"><use href="#i-out"/></svg>퇴근</div></div>
+    <div class="cardx" style="padding:8px 10px;flex:1;overflow:hidden"><div style="font-size:11px;font-weight:600">방금 기록</div><div class="row" style="font-size:11px;padding:5px 0"><div class="av" style="width:20px;height:20px"></div><b style="flex:1">박현우</b><span class="badge ok">출근</span></div><div class="row" style="font-size:11px;padding:5px 0"><div class="av" style="width:20px;height:20px"></div><b style="flex:1">이서연</b><span class="badge ok">출근</span></div><div class="row" style="font-size:11px;padding:5px 0"><div class="av" style="width:20px;height:20px"></div><b style="flex:1">최민준</b><span class="badge ok">출근</span></div></div>
+    <div class="tabbar"><div class="on"><svg class="ic"><use href="#i-clock"/></svg>출퇴근</div><div><svg class="ic"><use href="#i-face"/></svg>얼굴 등록</div><div><svg class="ic"><use href="#i-person"/></svg>프로필</div></div>
+  </div></div><div class="card-body"><h3>4B · 버튼 나란히</h3><p>시계·위치를 한 줄로 줄이고 출근·퇴근을 좌우로 크게. 스크롤 없이 한 화면.</p></div></div>
+
+  <div class="card" data-choice="4C" onclick="toggleSelect(this)"><div class="card-image wrap"><div class="ph">
+    <div class="ctr" style="padding:0;flex:none;gap:2px;margin-top:10px"><div class="sec" style="font-size:10px">2026년 12월 9일 수요일</div><div class="clock" style="font-size:40px">08:52</div><div class="lbl" style="font-size:9px">서울 금천구 가산디지털1로 168</div></div>
+    <div style="flex:1"></div>
+    <div class="lbl" style="text-align:center">방금 · 박현우 출근 08:51</div>
+    <div class="btn in" style="font-size:20px;flex:none;height:90px">출근</div><div class="btn out" style="font-size:20px;flex:none;height:90px">퇴근</div>
+    <div class="tabbar"><div class="on"><svg class="ic"><use href="#i-clock"/></svg>출퇴근</div><div><svg class="ic"><use href="#i-face"/></svg>얼굴 등록</div><div><svg class="ic"><use href="#i-person"/></svg>프로필</div></div>
+  </div></div><div class="card-body"><h3>4C · 버튼을 아래에</h3><p>엄지가 닿는 아래쪽에 큰 버튼. 방금 기록은 최근 한 건만 한 줄로.</p></div></div>
+</div>
