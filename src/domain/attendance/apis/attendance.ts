@@ -25,7 +25,11 @@ export async function getAttendanceRecords(
   { accessToken }: AuthRequestHeader,
 ): Promise<AttendanceRecord[]> {
   const text = await api
-    .get('api/v2/attendance/records', { headers: generateAuthHeader(accessToken), searchParams: toSearchParams(req) })
+    .get('api/v2/attendance/records', {
+      // .text() 는 Accept: text/* 를 보내 서버가 406 으로 거절한다. JSON 을 받겠다고 명시한다.
+      headers: { ...generateAuthHeader(accessToken), Accept: 'application/json' },
+      searchParams: toSearchParams(req),
+    })
     .text();
 
   // 64비트 id 가 JSON 숫자로 오면 JS number 에서 깨지므로 파싱 전에 문자열로 바꾼다
