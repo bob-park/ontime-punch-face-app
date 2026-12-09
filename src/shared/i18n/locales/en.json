@@ -39,7 +39,9 @@
   "common": {
     "cancel": "Cancel",
     "retry": "Retry",
-    "logout": "Log out"
+    "logout": "Log out",
+    "logoutConfirmTitle": "Log out?",
+    "logoutConfirmMessage": "A manager will need to sign in again to use this app."
   },
   "capture": {
     "guide": "Look at the screen",

@@ -39,7 +39,9 @@
   "common": {
     "cancel": "취소",
     "retry": "다시 시도",
-    "logout": "로그아웃"
+    "logout": "로그아웃",
+    "logoutConfirmTitle": "로그아웃할까요?",
+    "logoutConfirmMessage": "다시 사용하려면 관리자 계정으로 로그인해야 합니다."
   },
   "capture": {
     "guide": "화면을 바라봐 주세요",

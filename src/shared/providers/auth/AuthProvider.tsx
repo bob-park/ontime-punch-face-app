@@ -1,5 +1,7 @@
 import { createContext, useEffect, useMemo, useRef, useState } from 'react';
 
+import { Alert } from 'react-native';
+
 import { TokenResponse, makeRedirectUri, refreshAsync } from 'expo-auth-session';
 import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
@@ -11,6 +13,8 @@ import dayjs from '@/shared/dayjs';
 import { useStore } from '@/shared/store/rootStore';
 import { isAuthFailure, isManagerOrAbove } from '@/utils/auth';
 import delay from '@/utils/delay';
+
+import { useTranslation } from 'react-i18next';
 
 const KEY_ID_TOKEN = 'idToken';
 const KEY_ACCESS_TOKEN = 'accessToken';
@@ -104,6 +108,9 @@ export default function AuthProvider({ children }: Readonly<{ children: React.Re
   const loggedIn = useStore((store) => store.loggedIn);
   const loggedOut = useStore((store) => store.loggedOut);
 
+  // hooks
+  const { t } = useTranslation();
+
   // queries
   const queryClient = useQueryClient();
 
@@ -167,6 +174,14 @@ export default function AuthProvider({ children }: Readonly<{ children: React.Re
     await WebBrowser.openAuthSessionAsync(endSessionUrl, redirectUri, {
       preferEphemeralSession: true,
     }).then(handleClearSession);
+  };
+
+  // 사용자가 누른 로그아웃: 공용 태블릿이 실수로 잠기지 않도록 한 번 확인한다
+  const handleConfirmLogout = () => {
+    Alert.alert(t('common.logoutConfirmTitle'), t('common.logoutConfirmMessage'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('common.logout'), style: 'destructive', onPress: handleLogout },
+    ]);
   };
 
   const handleClearSession = async () => {
@@ -279,7 +294,7 @@ export default function AuthProvider({ children }: Readonly<{ children: React.Re
       accessToken,
       refreshToken,
       onLoggedIn: handleLoggedIn,
-      onLogout: handleLogout,
+      onLogout: handleConfirmLogout,
     }),
     [userinfo, accessToken, refreshToken, isLoggedIn, sessionExpired],
   );
