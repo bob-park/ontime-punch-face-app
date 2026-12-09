@@ -27,7 +27,7 @@
     "ROLE_USER": "User"
   },
   "home": {
-    "location": "Current location (auto)",
+    "location": "Current location",
     "locationLoading": "Finding your location",
     "locationUnknown": "Location unknown",
     "locationRequired": "Location is required to record attendance. Allow location access in Settings.",
