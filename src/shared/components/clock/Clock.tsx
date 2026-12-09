@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { Text, View } from 'react-native';
+import Animated, { Easing, useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { useFonts } from 'expo-font';
@@ -12,6 +13,8 @@ import { useColorScheme } from 'nativewind';
 import { useTranslation } from 'react-i18next';
 
 const RING_LENGTH = 2 * Math.PI * 44;
+
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 export default function Clock({ compact = false }: Readonly<{ compact?: boolean }>) {
   // state
@@ -32,6 +35,18 @@ export default function Clock({ compact = false }: Readonly<{ compact?: boolean 
 
   const isDark = colorScheme === 'dark';
   const seconds = now.getSeconds();
+  const progress = useSharedValue(seconds / 60);
+
+  // 초 고리: 매초 다음 초 위치까지 1초 동안 일정한 속도로 채워 끊김 없이 차오르게 한다
+  useEffect(() => {
+    if (seconds === 0) {
+      progress.value = 0;
+    }
+
+    progress.value = withTiming((seconds + 1) / 60, { duration: 1_000, easing: Easing.linear });
+  }, [seconds]);
+
+  const ringProps = useAnimatedProps(() => ({ strokeDashoffset: RING_LENGTH * (1 - progress.value) }));
   const hour = now.getHours();
   const day = now.getDay();
   // 1분에 한 번 눈을 깜빡인다
@@ -43,7 +58,8 @@ export default function Clock({ compact = false }: Readonly<{ compact?: boolean 
       <View style={{ width: ringSize, height: ringSize }} accessible={false}>
         <Svg width={ringSize} height={ringSize} viewBox="0 0 100 100">
           <Circle cx={50} cy={50} r={44} fill="none" stroke={isDark ? '#ffffff1a' : '#0000000f'} strokeWidth={7} />
-          <Circle
+          <AnimatedCircle
+            animatedProps={ringProps}
             cx={50}
             cy={50}
             r={44}
@@ -51,7 +67,7 @@ export default function Clock({ compact = false }: Readonly<{ compact?: boolean 
             stroke={isDark ? '#64af4c' : '#198100'}
             strokeWidth={7}
             strokeLinecap="round"
-            strokeDasharray={[(seconds / 60) * RING_LENGTH, RING_LENGTH]}
+            strokeDasharray={RING_LENGTH}
             rotation={-90}
             origin="50, 50"
           />
