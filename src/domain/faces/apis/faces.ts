@@ -1,10 +1,13 @@
+import { File } from 'expo-file-system';
+
 import { RecognizeFacesResponse, RegisterFaceResponse, RegisteredFace } from '@/domain/faces/apis/faces.dto';
 import api, { generateAuthHeader, toSearchParams } from '@/shared/api';
 import type { AuthRequestHeader, PagedModel } from '@/shared/api/common.dto';
 
 function imagePart(uri: string) {
-  // React Native 의 FormData 는 { uri, name, type } 을 파일로 보낸다
-  return { uri, name: 'face.jpg', type: 'image/jpeg' } as unknown as Blob;
+  // Expo 의 fetch 는 React Native 식 { uri, name, type } 을 받지 않는다("Unsupported FormDataPart").
+  // expo-file-system 의 File 은 Blob 을 구현하므로 그대로 multipart 로 나간다(파일 이름·형식은 파일에서 읽는다).
+  return new File(uri) as unknown as Blob;
 }
 
 export async function recognizeFaces(imageUri: string, { accessToken }: AuthRequestHeader) {

@@ -23,7 +23,18 @@ const index = ky.extend({
     afterResponse: [({ request, options, response }) => {}],
     beforeError: [
       // 서버 오류 본문(ProblemDetail / FastAPI {detail})의 문구와 상태 코드를 error 에 붙여 화면이 읽을 수 있게 한다
-      ({ error }) => {
+      ({ error, request }) => {
+        if (__DEV__) {
+          // 개발 중 실패 원인 확인용: 어떤 요청이 어떤 상태·본문으로 실패했는지 남긴다
+          const response = error instanceof HTTPError ? error.response : undefined;
+
+          console.warn(
+            `[api] ${request.method} ${request.url} → ${response?.status ?? error.name}: ${
+              error instanceof HTTPError ? JSON.stringify(error.data) : error.message
+            }`,
+          );
+        }
+
         if (error instanceof HTTPError) {
           const detail = (error.data as { detail?: unknown } | undefined)?.detail;
 
