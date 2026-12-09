@@ -296,7 +296,7 @@ export default function AuthProvider({ children }: Readonly<{ children: React.Re
       onLoggedIn: handleLoggedIn,
       onLogout: handleConfirmLogout,
     }),
-    [userinfo, accessToken, refreshToken, isLoggedIn, sessionExpired],
+    [userinfo, accessToken, refreshToken, isLoggedIn, sessionExpired, t],
   );
 
   return <AuthContext value={memorizeValue}>{children}</AuthContext>;
