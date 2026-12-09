@@ -25,7 +25,7 @@ export default function UserAvatar({ userUniqueId, name, size = 40 }: Readonly<U
       style={{ width: size, height: size }}
     >
       {/* 사진이 없거나 불러오지 못하면 이름 첫 글자가 기본 아바타가 된다 */}
-      {initial && loadedId !== userUniqueId && (
+      {initial && !(userUniqueId && loadedId === userUniqueId) && (
         <Text
           className="text-content dark:text-content-dark font-semibold"
           style={{ fontSize: size * 0.42 }}

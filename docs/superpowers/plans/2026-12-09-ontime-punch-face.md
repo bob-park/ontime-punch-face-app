@@ -45,6 +45,12 @@
 - 앱 아이콘: 승인된 원본 `app-icon.html` 은 git 에 없는 `.superpowers/brainstorm/` 에만 있어, 두 번째 기기에서 스펙 7절 설명(모서리 괄호 3개 + 웃는 얼굴 + 오른쪽 아래 초록 체크)대로 다시 그렸다. 원본과 다르면 `assets/brand/*.svg` 를 바꾸고 `npx sharp-cli` 로 PNG 를 다시 뽑는다.
 - 스플래시 이미지를 플러그인 최상위 옵션으로 옮겼다(기존은 Android 전용). `expo.icon` 은 단색 fill, translucency 끔 — iOS 빌드로 확인 필요.
 
+- **`SafeAreaView` 는 `@/shared/components/safe-area/SafeAreaView` 를 쓴다.** NativeWind 5 는 `react-native` 컴포넌트만 `className` 을 받으므로 `react-native-safe-area-context` 의 것을 그대로 쓰면 `className` 이 무시되어 화면이 찌그러진다(`styled()` 로 감싼 것).
+- **탭 바**: iPadOS 네이티브 탭은 항상 위에 뜨고 아래로 내리는 옵션이 없어, iPad 와 Android 는 JS 탭 + 아래에 떠 있는 탭 바(`FloatingTabBar`, iOS 26+ 는 Liquid Glass, 그 외는 반투명 면)를 쓴다. iPhone 은 네이티브 탭 그대로.
+- **추가 요구사항(2026-12-09)**: 출퇴근 응답의 `leaveWorkAt`(퇴근 예상), `clockOutTime`(실제 퇴근)을 결과에 담는다. 출근 카드에 "퇴근 예상 HH:mm", 실제 퇴근이 예상보다 이르면 경고음(`warning.m4a`) + 노란 카드·"조기 퇴근" 도장·흔들림(시안 `docs/superpowers/mockups/early-leave.html` 의 A). 필드 이름은 `bob-park/on-time-web` 의 `AttendanceRecord` 기준이며 실제 응답으로는 확인하지 못했다.
+- 아바타 사진이 없으면 이름 첫 글자를 보여 준다(`UserAvatar` 의 `name`).
+- 시뮬레이터 확인 완료(iPad Pro 11, 가로): 출퇴근 첫 화면(세 칸), 결과 화면(가짜 값), 프로필, 얼굴 등록 목록(실제 사용자 API). 미확인: 세로·dark·en 전 화면, 얼굴 상세·등록·삭제, 권한 없음 화면, 촬영(기기 필요), Android 전부.
+
 ### 알려진 문제
 
 - 두 번째 기기(2026-12-09 밤): CocoaPods(brew)와 iOS 27.2 시뮬레이터 런타임을 설치해 iPad Pro 11 시뮬레이터(`OPF iPad 11`)에서 빌드·실행했다. `xcode-select` 가 CommandLineTools 를 가리키므로 명령 앞에 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` 를 붙인다. typed routes 포함 `tsc` 통과. Android SDK·ffmpeg 는 없다(Android 확인 불가).
