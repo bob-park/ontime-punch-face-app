@@ -60,14 +60,6 @@ export default function PunchButton({ kind, compact = false, disabled = false, o
         >
           {t(isIn ? 'punch.in' : 'punch.out')}
         </Text>
-        <Text
-          className={cx('text-base', {
-            'text-on-accent/70 dark:text-on-accent-dark/70': isIn,
-            'text-content-secondary dark:text-content-secondary-dark': !isIn,
-          })}
-        >
-          {t(isIn ? 'punch.inHint' : 'punch.outHint')}
-        </Text>
       </View>
     </TouchableOpacity>
   );

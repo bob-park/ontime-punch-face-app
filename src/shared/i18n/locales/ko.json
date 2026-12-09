@@ -17,9 +17,7 @@
   },
   "punch": {
     "in": "출근",
-    "out": "퇴근",
-    "inHint": "Clock in",
-    "outHint": "Clock out"
+    "out": "퇴근"
   },
   "role": {
     "ROLE_ADMIN": "관리자",
