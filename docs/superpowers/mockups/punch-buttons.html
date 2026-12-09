@@ -1,0 +1,483 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>OnTime Punch Face — 출근·퇴근 버튼 시안</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&display=swap" />
+<style>
+  body {
+    font-family:
+      Figtree,
+      -apple-system,
+      system-ui,
+      sans-serif;
+    background: #1c1c1e;
+    color: #eee;
+    padding: 24px;
+  }
+  p.sub {
+    color: #aaa;
+    font-size: 14px;
+    max-width: 900px;
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(560px, 1fr));
+    gap: 16px;
+  }
+  .card {
+    background: #2c2c2e;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .card .body {
+    padding: 12px 16px;
+  }
+  .card h3 {
+    margin: 0 0 4px;
+    font-size: 16px;
+  }
+  .card .body p {
+    color: #aaa;
+    font-size: 14px;
+    margin: 0;
+  }
+  .pair {
+    display: flex;
+  }
+  .col {
+    flex: 1;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    height: 400px;
+    box-sizing: border-box;
+  }
+  .col * {
+    box-sizing: border-box;
+  }
+  .l {
+    --body: #f1f1f1;
+    --surface: #fff;
+    --accent: #1b1b1b;
+    --on: #fff;
+    --text: #000;
+    --sec: #474747;
+    --line: #00000014;
+    --neutral: #0000000f;
+    --okm: #bce0bb;
+    --okt: #2f7d33;
+    --infm: #b9d7ff;
+    --inft: #0067ce;
+  }
+  .d {
+    --body: #1b1b1b;
+    --surface: #262626;
+    --accent: #f1f1f1;
+    --on: #111;
+    --text: #fff;
+    --sec: #9e9e9e;
+    --line: #ffffff1a;
+    --neutral: #ffffff1a;
+    --okm: #90ca903d;
+    --okt: #90ca90;
+    --infm: #88bcff3d;
+    --inft: #a1caff;
+  }
+  .col {
+    background: var(--body);
+    color: var(--text);
+  }
+  .b {
+    flex: 1;
+    border-radius: 16px;
+    position: relative;
+    display: flex;
+    cursor: pointer;
+    transition: transform 0.15s ease-out;
+  }
+  .b:active {
+    transform: scale(0.98);
+  }
+  .in {
+    background: var(--accent);
+    color: var(--on);
+  }
+  .out {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--line);
+  }
+  .t {
+    font-size: 34px;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+  .h {
+    font-size: 14px;
+    opacity: 0.7;
+    margin-top: 2px;
+  }
+  svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  /* A */
+  .a {
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 18px;
+  }
+  .a .tile {
+    width: 52px;
+    height: 52px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .a.in .tile {
+    background: #ffffff24;
+  }
+  .d .a.in .tile {
+    background: #0000001a;
+  }
+  .a.out .tile {
+    background: var(--neutral);
+  }
+  .a .go {
+    position: absolute;
+    right: 18px;
+    bottom: 20px;
+    opacity: 0.6;
+  }
+  /* B */
+  .bb {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    text-align: center;
+  }
+  .bb .ring {
+    width: 76px;
+    height: 76px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .bb.in .ring {
+    background: #ffffff24;
+  }
+  .d .bb.in .ring {
+    background: #0000001a;
+  }
+  .bb.out .ring {
+    background: var(--neutral);
+  }
+  /* C */
+  .seg {
+    flex: 1;
+    border-radius: 16px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .seg .b {
+    border-radius: 12px;
+    align-items: center;
+    gap: 16px;
+    padding: 0 22px;
+    border: 0;
+  }
+  .seg .out {
+    background: transparent;
+  }
+  .seg .k {
+    margin-left: auto;
+    font-size: 13px;
+    font-weight: 500;
+    opacity: 0.7;
+  }
+  /* D */
+  .dd {
+    align-items: center;
+    padding: 0 20px;
+    gap: 14px;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--line);
+  }
+  .dd .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    flex: none;
+  }
+  .dd .cta {
+    margin-left: auto;
+    width: 56px;
+    height: 56px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+  }
+  .dd.i .dot {
+    background: #198100;
+  }
+  .d .dd.i .dot {
+    background: #64af4c;
+  }
+  .dd.o .dot {
+    background: #0074e2;
+  }
+  .d .dd.o .dot {
+    background: #6d9cfe;
+  }
+  .dd.i .cta {
+    background: var(--accent);
+    color: var(--on);
+  }
+  .dd.o .cta {
+    background: var(--neutral);
+  }
+</style>
+<svg width="0" height="0" style="position: absolute">
+  <symbol id="in" viewBox="0 0 24 24">
+    <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
+    <path d="M4 12h11M11 8l4 4-4 4" />
+  </symbol>
+  <symbol id="out" viewBox="0 0 24 24">
+    <path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4" />
+    <path d="M9 12h11M16 8l4 4-4 4" />
+  </symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></symbol>
+</svg>
+
+<h2>출근 · 퇴근 버튼 시안</h2>
+<p class="sub">
+  첫 화면 가운데 칸의 버튼입니다. 각 시안은 왼쪽 light, 오른쪽 dark 입니다. Astryx 규칙대로 강조색은 무채색(near-black /
+  near-white)만 쓰고 모서리는 16px/12px, 테두리는 얇은 반투명 선입니다. 눌러 보면 살짝 줄어드는 반응이 있습니다.
+</p>
+
+<div class="cards">
+  <div class="card">
+    <div class="pair">
+      <div class="col l">
+        <div class="b a in">
+          <div class="tile">
+            <svg width="28" height="28"><use href="#in" /></svg>
+          </div>
+          <div>
+            <div class="t">출근</div>
+            <div class="h">Clock in</div>
+          </div>
+          <svg class="go" width="26" height="26"><use href="#arrow" /></svg>
+        </div>
+        <div class="b a out">
+          <div class="tile">
+            <svg width="28" height="28"><use href="#out" /></svg>
+          </div>
+          <div>
+            <div class="t">퇴근</div>
+            <div class="h">Clock out</div>
+          </div>
+          <svg class="go" width="26" height="26"><use href="#arrow" /></svg>
+        </div>
+      </div>
+      <div class="col d">
+        <div class="b a in">
+          <div class="tile">
+            <svg width="28" height="28"><use href="#in" /></svg>
+          </div>
+          <div>
+            <div class="t">출근</div>
+            <div class="h">Clock in</div>
+          </div>
+          <svg class="go" width="26" height="26"><use href="#arrow" /></svg>
+        </div>
+        <div class="b a out">
+          <div class="tile">
+            <svg width="28" height="28"><use href="#out" /></svg>
+          </div>
+          <div>
+            <div class="t">퇴근</div>
+            <div class="h">Clock out</div>
+          </div>
+          <svg class="go" width="26" height="26"><use href="#arrow" /></svg>
+        </div>
+      </div>
+    </div>
+    <div class="body">
+      <h3>A · 아이콘 타일 + 왼쪽 정렬</h3>
+      <p>
+        왼쪽 위 아이콘 타일, 왼쪽 아래 큰 글자, 오른쪽 아래 화살표. 카드형 대시보드 느낌으로 가장 정돈되어 보입니다.
+      </p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="pair">
+      <div class="col l">
+        <div class="b bb in">
+          <div class="ring">
+            <svg width="38" height="38"><use href="#in" /></svg>
+          </div>
+          <div>
+            <div class="t">출근</div>
+            <div class="h">Clock in</div>
+          </div>
+        </div>
+        <div class="b bb out">
+          <div class="ring">
+            <svg width="38" height="38"><use href="#out" /></svg>
+          </div>
+          <div>
+            <div class="t">퇴근</div>
+            <div class="h">Clock out</div>
+          </div>
+        </div>
+      </div>
+      <div class="col d">
+        <div class="b bb in">
+          <div class="ring">
+            <svg width="38" height="38"><use href="#in" /></svg>
+          </div>
+          <div>
+            <div class="t">출근</div>
+            <div class="h">Clock in</div>
+          </div>
+        </div>
+        <div class="b bb out">
+          <div class="ring">
+            <svg width="38" height="38"><use href="#out" /></svg>
+          </div>
+          <div>
+            <div class="t">퇴근</div>
+            <div class="h">Clock out</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="body">
+      <h3>B · 가운데 원형 아이콘</h3>
+      <p>
+        원 안의 아이콘을 위에, 글자를 아래에 가운데로. 멀리서도 한눈에 보이는 키오스크형입니다. 지금 모양에 가장
+        가깝습니다.
+      </p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="pair">
+      <div class="col l">
+        <div class="seg">
+          <div class="b in">
+            <svg width="40" height="40"><use href="#in" /></svg>
+            <div>
+              <div class="t">출근</div>
+              <div class="h">Clock in</div>
+            </div>
+            <span class="k">누르면 촬영</span>
+          </div>
+          <div class="b out">
+            <svg width="40" height="40"><use href="#out" /></svg>
+            <div>
+              <div class="t">퇴근</div>
+              <div class="h">Clock out</div>
+            </div>
+            <span class="k">누르면 촬영</span>
+          </div>
+        </div>
+      </div>
+      <div class="col d">
+        <div class="seg">
+          <div class="b in">
+            <svg width="40" height="40"><use href="#in" /></svg>
+            <div>
+              <div class="t">출근</div>
+              <div class="h">Clock in</div>
+            </div>
+            <span class="k">누르면 촬영</span>
+          </div>
+          <div class="b out">
+            <svg width="40" height="40"><use href="#out" /></svg>
+            <div>
+              <div class="t">퇴근</div>
+              <div class="h">Clock out</div>
+            </div>
+            <span class="k">누르면 촬영</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="body">
+      <h3>C · 한 카드 안의 두 칸</h3>
+      <p>흰 카드 하나에 두 버튼을 넣고 출근만 검게 채웁니다. 큰 세그먼트 컨트롤처럼 한 덩어리로 보입니다.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="pair">
+      <div class="col l">
+        <div class="b dd i">
+          <span class="dot"></span>
+          <div>
+            <div class="t">출근</div>
+            <div class="h">Clock in</div>
+          </div>
+          <div class="cta">
+            <svg width="26" height="26"><use href="#arrow" /></svg>
+          </div>
+        </div>
+        <div class="b dd o">
+          <span class="dot"></span>
+          <div>
+            <div class="t">퇴근</div>
+            <div class="h">Clock out</div>
+          </div>
+          <div class="cta">
+            <svg width="26" height="26"><use href="#arrow" /></svg>
+          </div>
+        </div>
+      </div>
+      <div class="col d">
+        <div class="b dd i">
+          <span class="dot"></span>
+          <div>
+            <div class="t">출근</div>
+            <div class="h">Clock in</div>
+          </div>
+          <div class="cta">
+            <svg width="26" height="26"><use href="#arrow" /></svg>
+          </div>
+        </div>
+        <div class="b dd o">
+          <span class="dot"></span>
+          <div>
+            <div class="t">퇴근</div>
+            <div class="h">Clock out</div>
+          </div>
+          <div class="cta">
+            <svg width="26" height="26"><use href="#arrow" /></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="body">
+      <h3>D · 흰 카드 + 상태 점 + 원형 화살표</h3>
+      <p>
+        둘 다 흰 카드로 조용하게. 방금 기록 배지와 같은 색 점(출근 초록, 퇴근 파랑)과 오른쪽 원형 화살표로 구분합니다.
+        가장 가볍지만 출근 강조가 약합니다.
+      </p>
+    </div>
+  </div>
+</div>

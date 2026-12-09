@@ -10,11 +10,13 @@ import { useTranslation } from 'react-i18next';
 
 interface PunchButtonProps {
   kind: PunchKind;
+  /** 좁은 화면: 아이콘과 글자를 가로로 놓는다 */
+  compact?: boolean;
   disabled?: boolean;
   onPress: () => void;
 }
 
-export default function PunchButton({ kind, disabled = false, onPress }: Readonly<PunchButtonProps>) {
+export default function PunchButton({ kind, compact = false, disabled = false, onPress }: Readonly<PunchButtonProps>) {
   // hooks
   const { t } = useTranslation();
   const { colorScheme } = useColorScheme();
@@ -25,9 +27,11 @@ export default function PunchButton({ kind, disabled = false, onPress }: Readonl
 
   return (
     <TouchableOpacity
-      className={cx('rounded-container min-h-24 flex-1 flex-row items-center justify-center gap-4 p-4', {
+      className={cx('rounded-container min-h-24 flex-1 items-center justify-center p-4', {
+        'flex-row gap-4': compact,
+        'gap-4': !compact,
         'bg-accent dark:bg-accent-dark': isIn,
-        'bg-surface dark:bg-surface-dark border-divider dark:border-divider-dark border': !isIn,
+        'bg-surface dark:bg-surface-dark border border-black/8 dark:border-white/10': !isIn,
         'opacity-40': disabled,
       })}
       accessibilityRole="button"
@@ -37,8 +41,17 @@ export default function PunchButton({ kind, disabled = false, onPress }: Readonl
       activeOpacity={0.8}
       onPress={onPress}
     >
-      <Ionicons name={isIn ? 'log-in-outline' : 'log-out-outline'} size={52} color={iconColor} />
-      <View>
+      <View
+        className={cx('items-center justify-center rounded-full', {
+          'size-14': compact,
+          'size-24': !compact,
+          'bg-white/15 dark:bg-black/10': isIn,
+          'bg-black/6 dark:bg-white/10': !isIn,
+        })}
+      >
+        <Ionicons name={isIn ? 'log-in-outline' : 'log-out-outline'} size={compact ? 30 : 48} color={iconColor} />
+      </View>
+      <View className={cx({ 'items-center': !compact })}>
         <Text
           className={cx('text-4xl font-semibold', {
             'text-on-accent dark:text-on-accent-dark': isIn,

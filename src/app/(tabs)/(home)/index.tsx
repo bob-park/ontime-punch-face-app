@@ -98,8 +98,8 @@ export default function Home() {
           </TouchableOpacity>
         </View>
       )}
-      <PunchButton kind="IN" disabled={locationBlocked} onPress={() => handlePunch('IN')} />
-      <PunchButton kind="OUT" disabled={locationBlocked} onPress={() => handlePunch('OUT')} />
+      <PunchButton kind="IN" compact={width < MEDIUM} disabled={locationBlocked} onPress={() => handlePunch('IN')} />
+      <PunchButton kind="OUT" compact={width < MEDIUM} disabled={locationBlocked} onPress={() => handlePunch('OUT')} />
     </>
   );
 
