@@ -1,6 +1,7 @@
 import { use } from 'react';
 
 import { ScrollView, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import Svg, { ClipPath, Defs, G, Polygon, Rect } from 'react-native-svg';
 
 import Constants from 'expo-constants';
 
@@ -13,10 +14,40 @@ import cx from 'classnames';
 import { useTranslation } from 'react-i18next';
 
 const THEME_OPTIONS: { key: ThemePreference; label: string }[] = [
+  { key: 'system', label: 'profile.themeSystem' },
   { key: 'light', label: 'profile.themeLight' },
   { key: 'dark', label: 'profile.themeDark' },
-  { key: 'system', label: 'profile.themeSystem' },
 ];
+
+// 미리보기는 그 테마의 색으로 고정한다(앱이 어느 테마든 같은 그림). 값은 Astryx body / accent.
+const LIGHT = { body: '#f1f1f1', ink: '#000000', bar: '#1b1b1b' };
+const DARK = { body: '#1b1b1b', ink: '#ffffff', bar: '#f1f1f1' };
+
+/** 테마를 작은 화면 그림으로 보여 준다. system 은 대각선으로 반씩. */
+const ThemePreview = ({ theme }: Readonly<{ theme: ThemePreference }>) => {
+  const base = theme === 'dark' ? DARK : LIGHT;
+
+  return (
+    <Svg width="100%" height="100%" viewBox="0 0 74 48" preserveAspectRatio="none">
+      <Rect width={74} height={48} fill={base.body} />
+      <Rect x={8} y={8} width={26} height={5} rx={2.5} fill={base.ink} opacity={0.5} />
+      <Rect x={8} y={26} width={58} height={14} rx={4} fill={base.bar} opacity={0.35} />
+      {theme === 'system' && (
+        <>
+          <Defs>
+            <ClipPath id="half">
+              <Polygon points="74,0 74,48 0,48" />
+            </ClipPath>
+          </Defs>
+          <G clipPath="url(#half)">
+            <Rect width={74} height={48} fill={DARK.body} />
+            <Rect x={8} y={26} width={58} height={14} rx={4} fill={DARK.bar} opacity={0.35} />
+          </G>
+        </>
+      )}
+    </Svg>
+  );
+};
 
 export default function Info() {
   // context
@@ -68,27 +99,39 @@ export default function Info() {
             <Text className="text-content-secondary dark:text-content-secondary-dark text-sm font-medium">
               {t('profile.theme')}
             </Text>
-            <View className="bg-body dark:bg-body-dark rounded-element flex-row p-1" accessibilityRole="radiogroup">
-              {THEME_OPTIONS.map((option) => (
-                <TouchableOpacity
-                  key={option.key}
-                  className={cx('rounded-inner min-h-11 flex-1 items-center justify-center', {
-                    'bg-surface dark:bg-surface-dark': theme === option.key,
-                  })}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: theme === option.key }}
-                  onPress={() => onUpdateTheme(option.key)}
-                >
-                  <Text
-                    className={cx('text-base font-semibold', {
-                      'text-content dark:text-content-dark': theme === option.key,
-                      'text-content-secondary dark:text-content-secondary-dark': theme !== option.key,
-                    })}
+            <View className="flex-row gap-3" accessibilityRole="radiogroup">
+              {THEME_OPTIONS.map((option) => {
+                const selected = theme === option.key;
+
+                return (
+                  <TouchableOpacity
+                    key={option.key}
+                    className={cx('flex-1 items-center gap-2', { '-translate-y-0.5': selected })}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected }}
+                    accessibilityLabel={t(option.label)}
+                    activeOpacity={0.8}
+                    onPress={() => onUpdateTheme(option.key)}
                   >
-                    {t(option.label)}
-                  </Text>
-                </TouchableOpacity>
-              ))}
+                    <View
+                      className={cx('rounded-element h-20 w-full overflow-hidden border-2', {
+                        'border-accent dark:border-accent-dark': selected,
+                        'border-divider dark:border-divider-dark': !selected,
+                      })}
+                    >
+                      <ThemePreview theme={option.key} />
+                    </View>
+                    <Text
+                      className={cx('text-sm', {
+                        'text-content dark:text-content-dark font-semibold': selected,
+                        'text-content-secondary dark:text-content-secondary-dark font-medium': !selected,
+                      })}
+                    >
+                      {t(option.label)}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
           </View>
 
