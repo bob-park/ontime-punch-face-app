@@ -116,7 +116,7 @@ export default function UserFaces({ userUniqueId }: Readonly<{ userUniqueId: str
       )}
 
       {isLoading ? (
-        <LoadingRing className="mt-6" />
+        <LoadingRing className="flex-1 justify-center" />
       ) : faces.length === 0 ? (
         <View className="flex-1 items-center justify-center">
           <Text className="text-content-secondary dark:text-content-secondary-dark text-center text-base">

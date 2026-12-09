@@ -82,7 +82,7 @@ export default function UserList({ selectedId, onSelect }: Readonly<UserListProp
         />
       </View>
       {isLoading ? (
-        <LoadingRing className="mt-6" />
+        <LoadingRing className="flex-1 justify-center" />
       ) : isError ? (
         <View className="items-center gap-3 p-6">
           <Text className="text-content-secondary dark:text-content-secondary-dark text-center text-base">
