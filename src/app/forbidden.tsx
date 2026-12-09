@@ -1,11 +1,11 @@
 import { useContext } from 'react';
 
 import { Text, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Ionicons } from '@expo/vector-icons';
 
 import UserAvatar from '@/shared/components/avatar/UserAvatar';
+import { SafeAreaView } from '@/shared/components/safe-area/SafeAreaView';
 import { AuthContext } from '@/shared/providers/auth/AuthProvider';
 
 import { useColorScheme } from 'nativewind';

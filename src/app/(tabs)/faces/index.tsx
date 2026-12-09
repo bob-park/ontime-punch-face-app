@@ -1,12 +1,12 @@
 import { useState } from 'react';
 
 import { Text, View, useWindowDimensions } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useRouter } from 'expo-router';
 
 import UserFaces from '@/domain/faces/components/UserFaces';
 import UserList from '@/domain/faces/components/UserList';
+import { SafeAreaView } from '@/shared/components/safe-area/SafeAreaView';
 
 import { useTranslation } from 'react-i18next';
 

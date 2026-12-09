@@ -1,7 +1,6 @@
 import { useContext } from 'react';
 
 import { Linking, ScrollView, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useRouter } from 'expo-router';
 
@@ -11,6 +10,7 @@ import PunchButton from '@/domain/attendance/components/PunchButton';
 import RecentPunchList from '@/domain/attendance/components/RecentPunchList';
 import UserAvatar from '@/shared/components/avatar/UserAvatar';
 import Clock from '@/shared/components/clock/Clock';
+import { SafeAreaView } from '@/shared/components/safe-area/SafeAreaView';
 import useCurrentLocation from '@/shared/location/useCurrentLocation';
 import { AuthContext } from '@/shared/providers/auth/AuthProvider';
 import type { PunchKind } from '@/utils/punch';

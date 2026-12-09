@@ -1,8 +1,12 @@
+import { Platform } from 'react-native';
+
 import { NativeTabs } from 'expo-router/native-tabs';
+
+import JsTabs from '@/shared/components/tabs/JsTabs';
 
 import { useTranslation } from 'react-i18next';
 
-export default function IosTabLayout() {
+function PhoneTabLayout() {
   const { t } = useTranslation();
 
   return (
@@ -26,4 +30,9 @@ export default function IosTabLayout() {
       </NativeTabs.Trigger>
     </NativeTabs>
   );
+}
+
+export default function IosTabLayout() {
+  // iPad 의 네이티브 탭은 위에 뜬다. 목업처럼 아래에 두기 위해 iPad 만 JS 탭을 쓴다.
+  return Platform.OS === 'ios' && Platform.isPad ? <JsTabs floating /> : <PhoneTabLayout />;
 }

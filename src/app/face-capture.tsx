@@ -1,7 +1,6 @@
 import { useState } from 'react';
 
 import { Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -12,6 +11,7 @@ import { useRegisterFace } from '@/domain/faces/queries/faces';
 import { useUserSummary } from '@/domain/users/queries/users';
 import UserAvatar from '@/shared/components/avatar/UserAvatar';
 import FaceCamera, { CapturedPhoto } from '@/shared/components/camera/FaceCamera';
+import { SafeAreaView } from '@/shared/components/safe-area/SafeAreaView';
 import { type FaceErrorKey, faceErrorKey } from '@/utils/faceError';
 
 import cx from 'classnames';

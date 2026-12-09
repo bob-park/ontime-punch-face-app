@@ -2,12 +2,12 @@ import { useEffect } from 'react';
 
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useRouter } from 'expo-router';
 
 import PunchOutcomeCard from '@/domain/attendance/components/PunchOutcomeCard';
 import PunchPhoto from '@/domain/attendance/components/PunchPhoto';
+import { SafeAreaView } from '@/shared/components/safe-area/SafeAreaView';
 import { useStore } from '@/shared/store/rootStore';
 
 import { useTranslation } from 'react-i18next';

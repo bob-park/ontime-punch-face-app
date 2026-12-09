@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 
 import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
@@ -10,6 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { PunchResult, usePunch } from '@/domain/attendance/queries/punch';
 import FaceCamera, { CapturedPhoto } from '@/shared/components/camera/FaceCamera';
 import { CAPTURE_IDLE_TIMEOUT_MS } from '@/shared/components/camera/constants';
+import { SafeAreaView } from '@/shared/components/safe-area/SafeAreaView';
 import type { PunchKind } from '@/utils/punch';
 
 import cx from 'classnames';

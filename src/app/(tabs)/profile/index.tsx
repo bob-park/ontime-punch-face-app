@@ -1,11 +1,11 @@
 import { use } from 'react';
 
 import { ScrollView, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import Constants from 'expo-constants';
 
 import UserAvatar from '@/shared/components/avatar/UserAvatar';
+import { SafeAreaView } from '@/shared/components/safe-area/SafeAreaView';
 import { AuthContext } from '@/shared/providers/auth/AuthProvider';
 import { ThemeContext, ThemePreference } from '@/shared/providers/theme/ThemeProvider';
 

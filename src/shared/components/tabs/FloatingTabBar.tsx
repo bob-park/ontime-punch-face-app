@@ -1,0 +1,72 @@
+import { Text, TouchableOpacity, View } from 'react-native';
+
+import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
+import type { BottomTabBarProps } from 'expo-router/js-tabs';
+
+import cx from 'classnames';
+import { useColorScheme } from 'nativewind';
+
+/**
+ * iPad 용 아래 고정 탭 바. iPadOS 18+ 의 네이티브 탭(UITabBarController)은 넓은 화면에서 항상 위에 뜨고
+ * expo-router NativeTabs 에는 아래로 내리는 옵션이 없어서 직접 그린다.
+ */
+export default function FloatingTabBar({
+  state,
+  descriptors,
+  emitter,
+  navigateToTab,
+  insets,
+}: Readonly<BottomTabBarProps>) {
+  // hooks
+  const { colorScheme } = useColorScheme();
+
+  const isDark = colorScheme === 'dark';
+  const glass = isLiquidGlassAvailable();
+
+  return (
+    <View
+      className="absolute inset-x-0 items-center"
+      style={{ bottom: Math.max(insets.bottom, 16) }}
+      pointerEvents="box-none"
+    >
+      <GlassView
+        style={[
+          { flexDirection: 'row', gap: 4, padding: 6, borderRadius: 999 },
+          !glass && { backgroundColor: isDark ? '#262626f2' : '#fffffff2' },
+        ]}
+      >
+        {state.routes.map((route, index) => {
+          const { options } = descriptors[route.key];
+          const focused = state.index === index;
+          const color = focused ? (isDark ? '#f1f1f1' : '#1b1b1b') : isDark ? '#9e9e9e' : '#6a6a6a';
+
+          const handlePress = () => {
+            const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+
+            if (!focused && !event.defaultPrevented) {
+              navigateToTab(route.key);
+            }
+          };
+
+          return (
+            <TouchableOpacity
+              key={route.key}
+              className={cx('min-h-14 w-28 items-center justify-center gap-0.5 rounded-full', {
+                'bg-black/5 dark:bg-white/10': focused,
+              })}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: focused }}
+              accessibilityLabel={options.title}
+              onPress={handlePress}
+            >
+              {options.tabBarIcon?.({ focused, color, size: 24 })}
+              <Text className={cx('text-xs', focused ? 'font-semibold' : 'font-medium')} style={{ color }}>
+                {options.title}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </GlassView>
+    </View>
+  );
+}
