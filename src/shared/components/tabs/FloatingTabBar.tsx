@@ -19,6 +19,10 @@ const ITEM_WIDTH = 112;
 const ITEM_HEIGHT = 56;
 const GAP = 4;
 const PADDING = 6;
+// 선택 표시가 탭 바 밖으로 나가지 않게 한다: 목표 지점을 지나쳐 튀지 않고(overshootClamping),
+// 늘어나는 폭도 양옆 여백(PADDING) 안에 머문다
+const SLIDE_SPRING = { damping: 18, stiffness: 220, mass: 0.9, overshootClamping: true };
+const MAX_STRETCH = 1 + (2 * PADDING - 2) / ITEM_WIDTH;
 
 /**
  * iPad·Android 용 아래에 떠 있는 탭 바. iPadOS 18+ 의 네이티브 탭(UITabBarController)은 넓은 화면에서 항상 위에 뜨고
@@ -43,7 +47,7 @@ export default function FloatingTabBar({
   const draggedRef = useRef<boolean>(false);
 
   useEffect(() => {
-    offset.value = withSpring(state.index * (ITEM_WIDTH + GAP), { damping: 18, stiffness: 220, mass: 0.9 });
+    offset.value = withSpring(state.index * (ITEM_WIDTH + GAP), SLIDE_SPRING);
 
     // 끌어서 옮긴 경우에는 모양을 바꾸지 않는다. 눌러서 옮길 때만 살짝 늘어났다 돌아온다
     if (draggedRef.current) {
@@ -51,7 +55,10 @@ export default function FloatingTabBar({
       return;
     }
 
-    stretch.value = withSequence(withTiming(1.18, { duration: 140 }), withSpring(1, { damping: 12, stiffness: 200 }));
+    stretch.value = withSequence(
+      withTiming(MAX_STRETCH, { duration: 140 }),
+      withSpring(1, { damping: 12, stiffness: 200, overshootClamping: true }),
+    );
   }, [state.index]);
 
   // 탭 바 위에서 가로로 끌면 선택 표시가 손가락을 따라오고, 놓은 자리에서 가장 가까운 탭이 선택된다
@@ -76,7 +83,7 @@ export default function FloatingTabBar({
     const index = Math.round(offsetAt(pageX) / step);
 
     draggedRef.current = index !== state.index;
-    offset.value = withSpring(index * step, { damping: 18, stiffness: 220, mass: 0.9 });
+    offset.value = withSpring(index * step, SLIDE_SPRING);
     handleSelect(index);
   };
 
@@ -96,7 +103,7 @@ export default function FloatingTabBar({
     onPanResponderRelease: (_, gesture) => handleDragEnd(gesture.moveX),
     // 시스템이 끌기를 가져가면(취소) 탭을 바꾸지 않고 제자리로 돌린다
     onPanResponderTerminate: () => {
-      offset.value = withSpring(state.index * step, { damping: 18, stiffness: 220, mass: 0.9 });
+      offset.value = withSpring(state.index * step, SLIDE_SPRING);
     },
   });
 
@@ -121,7 +128,7 @@ export default function FloatingTabBar({
           colorScheme={isDark ? 'dark' : 'light'}
           isInteractive
           style={[
-            { flexDirection: 'row', gap: 4, padding: 6, borderRadius: 999 },
+            { flexDirection: 'row', gap: 4, padding: 6, borderRadius: 999, overflow: 'hidden' },
             // Liquid Glass 는 iOS 26+ 만 된다. Android 와 이전 iOS 는 같은 모양의 반투명 면으로 대신한다.
             !glass && {
               backgroundColor: isDark ? '#262626f2' : '#fffffff2',
