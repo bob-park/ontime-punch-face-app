@@ -60,8 +60,10 @@
     "failed": "Couldn't record",
     "back": "Tap anywhere to go back",
     "expectedLeave": "expected leave {{time}}",
-    "earlyLeave": "{{minutes}} min before expected {{time}}",
-    "earlyLeaveStamp": "Early leave"
+    "earlyLeave": "{{duration}} before expected {{time}}",
+    "earlyLeaveStamp": "Early leave",
+    "hours": "{{count}} h",
+    "minutes": "{{count}} min"
   },
   "faces": {
     "users": "Users",

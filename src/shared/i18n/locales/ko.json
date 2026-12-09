@@ -60,8 +60,10 @@
     "failed": "기록하지 못했습니다",
     "back": "화면을 누르면 처음으로 돌아갑니다",
     "expectedLeave": "퇴근 예상 {{time}}",
-    "earlyLeave": "예상 {{time}} 보다 {{minutes}}분 이릅니다",
-    "earlyLeaveStamp": "조기 퇴근"
+    "earlyLeave": "예상 {{time}} 보다 {{duration}} 이릅니다",
+    "earlyLeaveStamp": "조기 퇴근",
+    "hours": "{{count}}시간",
+    "minutes": "{{count}}분"
   },
   "faces": {
     "users": "사용자",

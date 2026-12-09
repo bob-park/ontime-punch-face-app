@@ -77,12 +77,21 @@ export default function PunchOutcomeCard({ outcome, name, kind, at, index }: Rea
   const punchLabel = t(kind === 'IN' ? 'punch.in' : 'punch.out');
 
   const time = (value: string) => dayjs(value).format('HH:mm');
+  // 60분 이상이면 "x시간 x분" 으로 보여 준다
+  const earlyHours = Math.floor(earlyMinutes / 60);
+  const earlyRest = earlyMinutes % 60;
+  const earlyDuration = [
+    earlyHours > 0 && t('result.hours', { count: earlyHours }),
+    (earlyRest > 0 || earlyHours === 0) && t('result.minutes', { count: earlyRest }),
+  ]
+    .filter(Boolean)
+    .join(' ');
   const recordedOutcome = outcome.status === 'recorded' ? outcome : undefined;
   const leaveAt = recordedOutcome?.leaveWorkAt;
 
   const message = recorded
     ? early && leaveAt
-      ? `${time(recordedOutcome?.clockOutTime ?? at)} ${punchLabel} · ${t('result.earlyLeave', { time: time(leaveAt), minutes: earlyMinutes })}`
+      ? `${time(recordedOutcome?.clockOutTime ?? at)} ${punchLabel} · ${t('result.earlyLeave', { time: time(leaveAt), duration: earlyDuration })}`
       : kind === 'IN' && leaveAt
         ? `${time(at)} ${punchLabel} · ${t('result.expectedLeave', { time: time(leaveAt) })}`
         : `${time(at)} ${punchLabel}`
