@@ -97,7 +97,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   extra: {
     router: {},
     eas: {
-      projectId: '40940bcb-9bde-47c7-be00-49932cb86e70',
+      projectId: '71f27d0f-eeb6-4ddf-b76f-ed760467953d',
     },
     auth: {
       host: process.env.AUTHORIZATION_HOST,
