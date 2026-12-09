@@ -7,7 +7,7 @@ import cx from 'classnames';
 import { useColorScheme } from 'nativewind';
 
 /**
- * iPad 용 아래 고정 탭 바. iPadOS 18+ 의 네이티브 탭(UITabBarController)은 넓은 화면에서 항상 위에 뜨고
+ * iPad·Android 용 아래에 떠 있는 탭 바. iPadOS 18+ 의 네이티브 탭(UITabBarController)은 넓은 화면에서 항상 위에 뜨고
  * expo-router NativeTabs 에는 아래로 내리는 옵션이 없어서 직접 그린다.
  */
 export default function FloatingTabBar({
@@ -30,9 +30,18 @@ export default function FloatingTabBar({
       pointerEvents="box-none"
     >
       <GlassView
+        glassEffectStyle="regular"
+        colorScheme={isDark ? 'dark' : 'light'}
+        isInteractive
         style={[
           { flexDirection: 'row', gap: 4, padding: 6, borderRadius: 999 },
-          !glass && { backgroundColor: isDark ? '#262626f2' : '#fffffff2' },
+          // Liquid Glass 는 iOS 26+ 만 된다. Android 와 이전 iOS 는 같은 모양의 반투명 면으로 대신한다.
+          !glass && {
+            backgroundColor: isDark ? '#262626f2' : '#fffffff2',
+            borderWidth: 1,
+            borderColor: isDark ? '#525252' : '#ffffff',
+            boxShadow: '0 6px 24px rgba(0, 0, 0, 0.12)',
+          },
         ]}
       >
         {state.routes.map((route, index) => {

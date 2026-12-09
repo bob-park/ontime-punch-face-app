@@ -34,5 +34,5 @@ function PhoneTabLayout() {
 
 export default function IosTabLayout() {
   // iPad 의 네이티브 탭은 위에 뜬다. 목업처럼 아래에 두기 위해 iPad 만 JS 탭을 쓴다.
-  return Platform.OS === 'ios' && Platform.isPad ? <JsTabs floating /> : <PhoneTabLayout />;
+  return Platform.OS === 'ios' && Platform.isPad ? <JsTabs /> : <PhoneTabLayout />;
 }
