@@ -10,7 +10,7 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-09-ontime-punch-face-design.md` — 실행자는 이 계획과 함께 읽는다. 목업은 `.superpowers/brainstorm/35126-1796796956/content/` 의 `home-final.html`, `capture-result.html`, `face-register.html`, `app-icon.html`.
 
-## 진행 상황 (2026-12-09 저녁 기준)
+## 진행 상황 (2026-12-09 밤 기준)
 
 다른 기기에서 이어서 할 때 여기부터 읽는다. (`.superpowers/` 는 git 에 없으므로 이 절이 기록이다.)
 
@@ -20,16 +20,16 @@
 | 2 카메라 | 코드 작성, iOS 시뮬레이터 빌드·설치 성공 | Android 빌드 미실행, 실제 기기 감지 확인, gateway 확인(Step 6) 전부 미실시 |
 | 3 순수 로직 | 완료, `yarn test` 12/12 | — |
 | 4 API | 코드 작성 | 실제 호출 확인 미실시 (얼굴 API 경로 `api/faces` 는 가정) |
-| 5 시안 승인 | 시안 작성: `docs/superpowers/mockups/remaining-screens.html` | **사용자 선택 대기** (1 권한 없음, 2 프로필, 3 등록 미리보기, 4 좁은 화면 출퇴근) |
-| 6 인증 | 역할 가드·세션 유지·keep-awake 작성 | `src/app/forbidden.tsx` 없음(시안 승인 후) → `tsc` 오류 2건 |
+| 5 시안 승인 | 완료 (`cb5c365`): 1B · 2B · 3B · 4A, 스펙 5.8절에 기록 | — |
+| 6 인증 | 역할 가드·세션 유지·keep-awake 작성 | `forbidden.tsx`(1B) 작성(`143d7a8`). 시뮬레이터 확인(Step 6) 미실시 |
 | 7 위치·상태 | 코드 작성 | 화면에서 미확인 |
-| 8 첫 화면 | 넓은 화면(세 칸/두 칸) 작성, 좁은 화면은 4A 형태로 임시 | 시안 4 선택 반영, 시뮬레이터 확인 |
+| 8 첫 화면 | 작성 (좁은 화면은 승인된 4A 그대로) | 시뮬레이터 확인 |
 | 9 효과음 | mp3 생성, hook 작성 | 재생 미확인 |
 | 10 촬영·기록 | 코드 작성 | 기기 확인 |
 | 11 결과 | 코드 작성 | 시뮬레이터·기기 확인 |
-| 12 얼굴 등록 | 목록·상세·사진첩 등록·삭제 작성, `faceErrorKey` 테스트 통과 | `src/app/face-capture.tsx` 없음(시안 3 승인 후) → `tsc` 오류 1건 |
-| 13 프로필 | 미착수 (시안 2 승인 후) | |
-| 14 아이콘·스플래시 | 미착수 | |
+| 12 얼굴 등록 | 목록·상세·사진첩 등록·삭제 작성, `faceErrorKey` 테스트 통과 | `face-capture.tsx`(3B) 작성(`1f5448d`). 시뮬레이터·기기 확인 미실시 |
+| 13 프로필 | 2B 로 작성 (`064c8fe`) | light/dark·ko/en 화면 확인 |
+| 14 아이콘·스플래시 | SVG·PNG·`expo.icon`·스플래시 설정·`AppLogo` 작성 (`43a9468`) | `expo prebuild --clean` 후 홈 화면 아이콘·스플래시 확인. **그림은 스펙 설명으로 다시 그린 것**(아래 참고) |
 | 15 마무리 | 미착수 | |
 
 ### 계획과 달라진 결정
@@ -41,7 +41,13 @@
 - 출퇴근 기록 `id` 는 항상 응답 텍스트에서 문자열로 바꿔 파싱한다(64비트 대비).
 - `attendance.dto.ts` 는 만들지 않았다(타입은 `src/utils/punch.ts`).
 
+- 등록 미리보기(3B)에는 얼굴 테두리를 그리지 않는다(촬영 직후에는 좌표가 없다). 등록하지 않고 나가는 "취소" 버튼을 추가했다.
+- 앱 아이콘: 승인된 원본 `app-icon.html` 은 git 에 없는 `.superpowers/brainstorm/` 에만 있어, 두 번째 기기에서 스펙 7절 설명(모서리 괄호 3개 + 웃는 얼굴 + 오른쪽 아래 초록 체크)대로 다시 그렸다. 원본과 다르면 `assets/brand/*.svg` 를 바꾸고 `npx sharp-cli` 로 PNG 를 다시 뽑는다.
+- 스플래시 이미지를 플러그인 최상위 옵션으로 옮겼다(기존은 Android 전용). `expo.icon` 은 단색 fill, translucency 끔 — iOS 빌드로 확인 필요.
+
 ### 알려진 문제
+
+- **두 번째 기기(2026-12-09 밤 작업)에는 CocoaPods·iPad 시뮬레이터 런타임·Android SDK·ffmpeg 가 없어** 시뮬레이터 확인을 하나도 못 했다. 공통 검증(lint 오류 0, prettier, tsc, `yarn test` 12/12)만 통과. `.expo/types` 가 없어 typed routes(`/forbidden`, `/face-capture`) 검사는 빠져 있다 — `npx expo start` 를 한 번 띄운 뒤 `npx tsc --noEmit` 을 다시 돌릴 것.
 
 - **아이콘 글꼴 오류(미해결 확인)**: `TypeError: Cannot read property 'getAssetByID' of undefined`. 원인은 `react-native-css` 3.1.0-rc 가 `'react-native'` import 를 자체 export 목록으로 바꾸는데 RN 0.88 의 `AssetRegistry` 가 빠져 있어서다(rc.1 도 동일). `metro.config.js` 에 `expo-asset` 만 원본을 쓰게 하는 우회를 넣었지만 **적용 후 화면 확인을 못 했다**(시뮬레이터가 멈춤). `npx expo start --dev-client --clear` 로 다시 띄워 로그인 버튼의 아이콘이 보이는지 확인할 것.
 - 시뮬레이터 실행: Xcode 27 에는 Simulator.app 이 없고 `simctl` 이 부팅 직후 한동안 멈춘다. 앱 열기는 `xcrun simctl openurl <udid> "exp+ontime-punch-face-app://?__expo_url=http%3A%2F%2Flocalhost%3A8081&__expo_disable_fab=1&__expo_disable_onboarding=1"`.
