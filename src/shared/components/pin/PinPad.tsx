@@ -16,6 +16,8 @@ interface PinPadProps {
   length: PinLength;
   /** 주면 4자리 / 6자리 선택을 보여 준다 (새 PIN 을 정할 때) */
   onLengthChange?: (length: PinLength) => void;
+  /** 자릿수 선택이 없는 단계에서도 그 자리만큼 비워 두어 단계가 바뀌어도 카드 높이가 같게 한다 */
+  reserveLengthRow?: boolean;
   error?: string;
   disabled?: boolean;
   onComplete: (pin: string) => void;
@@ -30,6 +32,7 @@ export default function PinPad({
   description,
   length,
   onLengthChange,
+  reserveLengthRow = false,
   error,
   disabled = false,
   onComplete,
@@ -84,8 +87,9 @@ export default function PinPad({
         )}
       </View>
 
+      {!onLengthChange && reserveLengthRow && <View className="h-13" />}
       {onLengthChange && (
-        <View className="bg-body dark:bg-body-dark rounded-element flex-row p-1" accessibilityRole="radiogroup">
+        <View className="bg-body dark:bg-body-dark rounded-element h-13 flex-row p-1" accessibilityRole="radiogroup">
           {LENGTHS.map((option) => (
             <TouchableOpacity
               key={option}
@@ -126,8 +130,9 @@ export default function PinPad({
       </View>
 
       <Text
-        className="text-error-text dark:text-error-text-dark min-h-5 text-center text-sm font-medium"
+        className="text-error-text dark:text-error-text-dark h-10 text-center text-sm font-medium"
         accessibilityLiveRegion="polite"
+        numberOfLines={2}
       >
         {error ?? ' '}
       </Text>

@@ -72,6 +72,7 @@ export default function PinSetupModal({ mode, onClose }: Readonly<{ mode: PinSet
           title={t(step === 'current' ? 'pin.currentTitle' : step === 'new' ? 'pin.newTitle' : 'pin.confirmTitle')}
           length={step === 'current' && pin ? pin.length : length}
           onLengthChange={step === 'new' ? setLength : undefined}
+          reserveLengthRow
           error={error}
           onComplete={handleComplete}
         />
