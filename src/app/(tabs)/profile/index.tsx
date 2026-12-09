@@ -106,7 +106,7 @@ export default function Info() {
                 return (
                   <TouchableOpacity
                     key={option.key}
-                    className={cx('flex-1 items-center gap-2', { '-translate-y-0.5': selected })}
+                    className={cx('max-w-32 flex-1 items-center gap-2', { '-translate-y-0.5': selected })}
                     accessibilityRole="radio"
                     accessibilityState={{ selected }}
                     accessibilityLabel={t(option.label)}
@@ -114,7 +114,7 @@ export default function Info() {
                     onPress={() => onUpdateTheme(option.key)}
                   >
                     <View
-                      className={cx('rounded-element h-20 w-full overflow-hidden border-2', {
+                      className={cx('rounded-element aspect-[74/48] max-h-20 w-full overflow-hidden border-2', {
                         'border-accent dark:border-accent-dark': selected,
                         'border-divider dark:border-divider-dark': !selected,
                       })}
