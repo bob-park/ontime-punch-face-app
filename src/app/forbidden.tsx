@@ -24,7 +24,7 @@ export default function Forbidden() {
     <SafeAreaView className="bg-body dark:bg-body-dark flex size-full items-center justify-center p-6">
       <View className="bg-surface dark:bg-surface-dark rounded-container w-full max-w-md items-center gap-4 p-6">
         <View className="bg-warning-muted dark:bg-warning-muted-dark size-16 items-center justify-center rounded-full">
-          <Ionicons name="lock-closed-outline" size={30} color={colorScheme === 'dark' ? '#eec448' : '#836700'} />
+          <Ionicons name="lock-closed-outline" size={30} color={colorScheme === 'dark' ? '#eec448' : '#765c00'} />
         </View>
         <View className="items-center gap-1">
           <Text

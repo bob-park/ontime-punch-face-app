@@ -57,14 +57,15 @@
     "titleNone": "기록된 사람이 없습니다",
     "unregisteredTag": "등록되지 않은 얼굴",
     "unregistered": "등록되지 않은 얼굴 · 기록하지 않았습니다",
-    "noClockInToday": "오늘 출근 기록이 없습니다",
-    "failed": "기록하지 못했습니다",
+    "noClockInToday": "오늘 출근 기록이 없습니다. 먼저 출근을 눌러 주세요.",
+    "failed": "기록하지 못했습니다. 다시 시도해 주세요.",
     "back": "화면을 누르면 처음으로 돌아갑니다",
     "expectedLeave": "퇴근 예상 {{time}}",
     "earlyLeave": "예상 <b>{{time}}</b> 보다 <b>{{duration}}</b> 이릅니다",
     "earlyLeaveStamp": "조기 퇴근",
     "hours": "{{count}}시간",
-    "minutes": "{{count}}분"
+    "minutes": "{{count}}분",
+    "noAttendanceRecord": "오늘 근태 기록이 없어 기록하지 못했습니다. 관리자에게 문의해 주세요."
   },
   "faces": {
     "users": "사용자",

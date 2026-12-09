@@ -15,7 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 import UserAvatar from '@/shared/components/avatar/UserAvatar';
 import dayjs from '@/shared/dayjs';
-import { NO_CLOCK_IN_TODAY, type PunchKind, type PunchOutcome, earlyLeaveMinutes } from '@/utils/punch';
+import { type PunchKind, type PunchOutcome, earlyLeaveMinutes, failureMessageKey } from '@/utils/punch';
 
 import cx from 'classnames';
 import { useColorScheme } from 'nativewind';
@@ -89,6 +89,8 @@ export default function PunchOutcomeCard({ outcome, name, kind, at, index }: Rea
   const recordedOutcome = outcome.status === 'recorded' ? outcome : undefined;
   const leaveAt = recordedOutcome?.leaveWorkAt;
 
+  const failureKey = outcome.status === 'failed' ? failureMessageKey(outcome.reason) : undefined;
+
   const message = recorded
     ? early && leaveAt
       ? `${time(recordedOutcome?.clockOutTime ?? at)} ${punchLabel} · `
@@ -97,11 +99,11 @@ export default function PunchOutcomeCard({ outcome, name, kind, at, index }: Rea
         : `${time(at)} ${punchLabel}`
     : unregistered
       ? t('result.unregistered')
-      : outcome.status === 'failed' && outcome.reason === NO_CLOCK_IN_TODAY
-        ? t('result.noClockInToday')
-        : outcome.status === 'failed' && outcome.reason !== 'UNKNOWN'
-          ? outcome.reason
-          : t('result.failed');
+      : outcome.status === 'failed'
+        ? failureKey
+          ? t(failureKey)
+          : outcome.reason
+        : t('result.failed');
 
   return (
     <Animated.View
@@ -127,11 +129,10 @@ export default function PunchOutcomeCard({ outcome, name, kind, at, index }: Rea
             'text-warning-text dark:text-warning-text-dark': unregistered,
             'text-error-text dark:text-error-text-dark': outcome.status === 'failed',
           })}
-          numberOfLines={2}
         >
           {early && (
             <>
-              <Ionicons name="warning-outline" size={16} color={colorScheme === 'dark' ? '#eec448' : '#836700'} />{' '}
+              <Ionicons name="warning-outline" size={16} color={colorScheme === 'dark' ? '#eec448' : '#765c00'} />{' '}
             </>
           )}
           {message}

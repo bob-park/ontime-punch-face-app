@@ -7,6 +7,7 @@ import {
   UNREGISTERED,
   earlyLeaveMinutes,
   errorReason,
+  failureMessageKey,
   isEarlyLeave,
   pickTodayRecordId,
   recordPunches,
@@ -220,4 +221,11 @@ test('출근: 응답에 퇴근 시각이 있어도 담지 않는다 (출근 카�
 
   assert.deepEqual(outcome, { face: face(A), status: 'recorded', leaveWorkAt: '2026-12-09T18:00:00' });
   assert.equal(isEarlyLeave(outcome), false);
+});
+
+test('failureMessageKey: 아는 실패 사유는 안내 문구 키로, 모르는 서버 문구는 그대로 보여 주도록 undefined', () => {
+  assert.equal(failureMessageKey('NO_CLOCK_IN_TODAY'), 'result.noClockInToday');
+  assert.equal(failureMessageKey('Not found : No exist attendance record.'), 'result.noAttendanceRecord');
+  assert.equal(failureMessageKey('UNKNOWN'), 'result.failed');
+  assert.equal(failureMessageKey('이미 출근 처리되었습니다.'), undefined);
 });

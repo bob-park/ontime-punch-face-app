@@ -57,14 +57,15 @@
     "titleNone": "No one was recorded",
     "unregisteredTag": "Unregistered face",
     "unregistered": "Unregistered face · not recorded",
-    "noClockInToday": "No clock-in record today",
-    "failed": "Couldn't record",
+    "noClockInToday": "No clock-in record today. Clock in first.",
+    "failed": "Couldn't record. Try again.",
     "back": "Tap anywhere to go back",
     "expectedLeave": "expected leave {{time}}",
     "earlyLeave": "<b>{{duration}}</b> before expected <b>{{time}}</b>",
     "earlyLeaveStamp": "Early leave",
     "hours": "{{count}} h",
-    "minutes": "{{count}} min"
+    "minutes": "{{count}} min",
+    "noAttendanceRecord": "There's no attendance record for today. Contact a manager."
   },
   "faces": {
     "users": "Users",

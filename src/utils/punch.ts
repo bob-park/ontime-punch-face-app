@@ -120,3 +120,15 @@ export function soundFor(outcomes: PunchOutcome[]): 'success' | 'warning' | 'fai
 
   return outcomes.some((outcome) => outcome.status === 'recorded') ? 'success' : 'failure';
 }
+
+export type FailureMessageKey = 'result.noClockInToday' | 'result.noAttendanceRecord' | 'result.failed';
+
+/** 실패 사유에 맞는 안내 문구 키. 모르는 서버 문구는 undefined (화면이 서버 문구를 그대로 보여 준다). */
+export function failureMessageKey(reason: string): FailureMessageKey | undefined {
+  if (reason === NO_CLOCK_IN_TODAY) return 'result.noClockInToday';
+  // 서버에 그날의 근태 기록이 만들어지지 않은 사용자 (출근 요청이 404 로 거절된다)
+  if (reason.includes('No exist attendance record')) return 'result.noAttendanceRecord';
+  if (reason === 'UNKNOWN') return 'result.failed';
+
+  return undefined;
+}

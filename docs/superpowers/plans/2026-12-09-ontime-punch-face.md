@@ -55,6 +55,9 @@
 - 오늘자 근태 기록이 없는 사용자는 출근이 서버에서 `404 No exist attendance record` 로 거절된다(서버 데이터 조건). 카드에는 서버 문구가 그대로 보인다.
 - 그 밖에 추가된 것: 출근·퇴근 버튼(원형 아이콘), 시계(웃는 얼굴 + 초 고리, 숫자 글꼴 Fredoka, 토·일 색), 로딩 고리(`LoadingRing`), 로그아웃 확인, 프로필 테마 미리보기 타일. 시안은 `docs/superpowers/mockups/`.
 
+- **마무리 점검(Task 15), 2026-12-09 밤**: 브랜치 전체 코드 리뷰(Critical 0, Important 6, Minor 12)와 `better-interface` UI 리뷰(HIGH 7, MEDIUM 7, LOW 1)를 했다. Important 6건, Minor 11건, HIGH 7건을 고쳤다(`078252c`, `53e958c`, `ba7d09e` 와 그다음 커밋). 고친 것 중 기기에서 다시 볼 것 — 퇴근은 이제 출근 기록 조회 응답의 `clockInTime` 이 있어야 한다(필드 이름은 `on-time-web` 타입 기준, 실제 응답 미확인). 남긴 것 — UI 리뷰의 MEDIUM 7건·LOW 1건(VoiceOver 알림, 일부 버튼의 role, 카메라 위 글자 대비, 글자 크기 확대 시 고정 높이, 실패 안내 2초, 영어 복수형, 얼굴 목록 다음 쪽 불러오기, 영어 log in/sign in 혼용).
+- PIN: 얼굴 등록 탭과 등록용 촬영 화면을 4/6자리 PIN 으로 잠글 수 있다(프로필에서 등록·변경·제거, 5회 실패 시 30초 잠금, 로그아웃하면 초기화).
+
 ### 알려진 문제
 
 - 두 번째 기기(2026-12-09 밤): CocoaPods(brew)와 iOS 27.2 시뮬레이터 런타임을 설치해 iPad Pro 11 시뮬레이터(`OPF iPad 11`)에서 빌드·실행했다. `xcode-select` 가 CommandLineTools 를 가리키므로 명령 앞에 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` 를 붙인다. typed routes 포함 `tsc` 통과. Android SDK·ffmpeg 는 없다(Android 확인 불가).

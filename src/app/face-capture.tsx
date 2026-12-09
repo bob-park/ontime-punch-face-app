@@ -87,10 +87,13 @@ export default function FaceCapture() {
 
           <View className="flex-1 items-center justify-center" pointerEvents="none">
             <View
-              className={cx('aspect-[3/4] h-[62%] rounded-[32px] border-4', {
-                'border-success-dark': faceVisible,
-                'border-white/70': !faceVisible,
-              })}
+              className={
+                // 얼굴이 감지되면 색뿐 아니라 굵기도 바뀐다 (색만으로 상태를 전하지 않는다)
+                cx('aspect-[3/4] h-[62%] rounded-[32px]', {
+                  'border-success-dark border-[6px]': faceVisible,
+                  'border-4 border-white/70': !faceVisible,
+                })
+              }
             />
           </View>
 
