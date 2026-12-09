@@ -37,6 +37,7 @@ export interface PunchApi {
 
 export const NO_CLOCK_IN_TODAY = 'NO_CLOCK_IN_TODAY';
 export const ALREADY_CLOCKED_OUT = 'ALREADY_CLOCKED_OUT';
+export const ALREADY_CLOCKED_IN = 'ALREADY_CLOCKED_IN';
 
 /** 오늘 출근이 찍힌 기록 중 마지막 것 */
 export function pickTodayRecord(records: AttendanceRecord[], today: string): AttendanceRecord | undefined {
@@ -75,12 +76,18 @@ export function recordPunches(
       try {
         let times: PunchTimes | void;
 
+        // 출근·퇴근 모두 오늘 기록을 먼저 본다
+        const records = await api.getRecords({ userUniqueId, startDate: today, endDate: today });
+        const record = pickTodayRecord(records, today);
+
         if (kind === 'IN') {
+          // 이미 출근한 기록에 다시 출근을 보내지 않는다
+          if (record) {
+            return { face, status: 'failed', reason: ALREADY_CLOCKED_IN };
+          }
+
           times = await api.clockIn({ userUniqueId, workType: 'OFFICE', ...coords });
         } else {
-          const records = await api.getRecords({ userUniqueId, startDate: today, endDate: today });
-          const record = pickTodayRecord(records, today);
-
           if (!record) {
             return { face, status: 'failed', reason: NO_CLOCK_IN_TODAY };
           }
@@ -137,11 +144,16 @@ export function soundFor(outcomes: PunchOutcome[]): 'success' | 'warning' | 'fai
 }
 
 export type FailureMessageKey =
-  'result.noClockInToday' | 'result.alreadyClockedOut' | 'result.noAttendanceRecord' | 'result.failed';
+  | 'result.noClockInToday'
+  | 'result.alreadyClockedIn'
+  | 'result.alreadyClockedOut'
+  | 'result.noAttendanceRecord'
+  | 'result.failed';
 
 /** 실패 사유에 맞는 안내 문구 키. 모르는 서버 문구는 undefined (화면이 서버 문구를 그대로 보여 준다). */
 export function failureMessageKey(reason: string): FailureMessageKey | undefined {
   if (reason === NO_CLOCK_IN_TODAY) return 'result.noClockInToday';
+  if (reason === ALREADY_CLOCKED_IN) return 'result.alreadyClockedIn';
   if (reason === ALREADY_CLOCKED_OUT) return 'result.alreadyClockedOut';
   // 서버에 그날의 근태 기록이 만들어지지 않은 사용자 (출근 요청이 404 로 거절된다)
   if (reason.includes('No exist attendance record')) return 'result.noAttendanceRecord';

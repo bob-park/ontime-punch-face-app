@@ -243,3 +243,25 @@ test('퇴근: 오늘 기록에 이미 퇴근 시각이 있으면 ALREADY_CLOCKED
   assert.equal(calls.clockOut.length, 0);
   assert.equal(failureMessageKey('ALREADY_CLOCKED_OUT'), 'result.alreadyClockedOut');
 });
+
+test('출근: 오늘 기록에 이미 출근 시각이 있으면 ALREADY_CLOCKED_IN, 출근 호출 없음', async () => {
+  const { api, calls } = fakeApi({
+    getRecords: async () => [{ id: '7', workingDate: TODAY, clockInTime: '2026-12-09T08:51:00' }],
+  });
+
+  const outcomes = await recordPunches('IN', [face(A)], coords, TODAY, api);
+
+  assert.deepEqual(outcomes, [{ face: face(A), status: 'failed', reason: 'ALREADY_CLOCKED_IN' }]);
+  assert.deepEqual(calls.getRecords, [{ userUniqueId: A, startDate: TODAY, endDate: TODAY }]);
+  assert.equal(calls.clockIn.length, 0);
+  assert.equal(failureMessageKey('ALREADY_CLOCKED_IN'), 'result.alreadyClockedIn');
+});
+
+test('출근: 오늘 기록이 있어도 출근 시각이 없으면(미리 만들어진 기록) 출근을 기록한다', async () => {
+  const { api, calls } = fakeApi({ getRecords: async () => [{ id: '9', workingDate: TODAY }] });
+
+  const [outcome] = await recordPunches('IN', [face(A)], coords, TODAY, api);
+
+  assert.equal(outcome.status, 'recorded');
+  assert.equal(calls.clockIn.length, 1);
+});
