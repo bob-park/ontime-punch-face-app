@@ -154,7 +154,9 @@ test('isEarlyLeave: 실제 퇴근이 예상보다 이를 때만 참', () => {
   const recorded = (leaveWorkAt?: string, clockOutTime?: string) =>
     ({ face: face(A), status: 'recorded', leaveWorkAt, clockOutTime }) as const;
 
-  assert.equal(isEarlyLeave(recorded('2026-12-09T18:00:00', '2026-12-09T17:59:59')), true);
+  assert.equal(isEarlyLeave(recorded('2026-12-09T18:00:00', '2026-12-09T17:59:00')), true);
+  // 1분이 안 되는 차이는 경고하지 않는다
+  assert.equal(isEarlyLeave(recorded('2026-12-09T18:00:00', '2026-12-09T17:59:59')), false);
   assert.equal(isEarlyLeave(recorded('2026-12-09T18:00:00', '2026-12-09T18:00:00')), false);
   assert.equal(isEarlyLeave(recorded('2026-12-09T18:00:00', '2026-12-09T18:30:00')), false);
   // 출근 응답(실제 퇴근 시간 없음)이나 값이 빠진 응답은 경고하지 않는다
@@ -174,12 +176,13 @@ test('soundFor: 조기 퇴근이 한 명이라도 있으면 경고음', () => {
   );
 });
 
-test('earlyLeaveMinutes: 이른 만큼을 분으로 올림하고, 이르지 않으면 0', () => {
+test('earlyLeaveMinutes: 이른 만큼을 분으로 내림하고, 1분 미만이거나 이르지 않으면 0', () => {
   const recorded = (leaveWorkAt?: string, clockOutTime?: string) =>
     ({ face: face(A), status: 'recorded', leaveWorkAt, clockOutTime }) as const;
 
   assert.equal(earlyLeaveMinutes(recorded('2026-12-09T18:00:00', '2026-12-09T17:20:00')), 40);
-  assert.equal(earlyLeaveMinutes(recorded('2026-12-09T18:00:00', '2026-12-09T17:59:30')), 1);
+  assert.equal(earlyLeaveMinutes(recorded('2026-12-09T18:00:00', '2026-12-09T17:58:30')), 1);
+  assert.equal(earlyLeaveMinutes(recorded('2026-12-09T18:00:00', '2026-12-09T17:59:30')), 0);
   assert.equal(earlyLeaveMinutes(recorded('2026-12-09T18:00:00', '2026-12-09T18:00:00')), 0);
   assert.equal(earlyLeaveMinutes(recorded('2026-12-09T18:00:00')), 0);
   assert.equal(earlyLeaveMinutes({ face: face(UNREGISTERED), status: 'unregistered' }), 0);
@@ -201,9 +204,20 @@ test('earlyLeaveMinutes: 초 아래 자리(마이크로초)가 있어도 계산�
     face: face(A),
     status: 'recorded',
     leaveWorkAt: '2026-12-09T18:00:00',
-    clockOutTime: '2026-12-09T17:20:00.123456',
+    clockOutTime: '2026-12-09T17:19:59.999999',
   } as const;
 
   assert.equal(earlyLeaveMinutes(outcome), 40);
   assert.equal(isEarlyLeave(outcome), true);
+});
+
+test('출근: 응답에 퇴근 시각이 있어도 담지 않는다 (출근 카드에 조기 퇴근 경고가 뜨지 않게)', async () => {
+  const { api } = fakeApi({
+    clockIn: async () => ({ leaveWorkAt: '2026-12-09T18:00:00', clockOutTime: '2026-12-09T12:00:00' }),
+  });
+
+  const [outcome] = await recordPunches('IN', [face(A)], coords, TODAY, api);
+
+  assert.deepEqual(outcome, { face: face(A), status: 'recorded', leaveWorkAt: '2026-12-09T18:00:00' });
+  assert.equal(isEarlyLeave(outcome), false);
 });

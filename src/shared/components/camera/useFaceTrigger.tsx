@@ -22,6 +22,7 @@ export default function useFaceTrigger({ active, onFaceVisibleChange, onCapture,
   const visibleRef = useRef<boolean>(false);
   const capturedRef = useRef<boolean>(false);
   const lostTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const mountedRef = useRef<boolean>(true);
 
   // useEffect
   useEffect(() => {
@@ -30,6 +31,14 @@ export default function useFaceTrigger({ active, onFaceVisibleChange, onCapture,
 
     return () => clearTimeout(lostTimerRef.current);
   }, [active]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   // handle
   const handleVisible = (visible: boolean) => {
@@ -46,6 +55,11 @@ export default function useFaceTrigger({ active, onFaceVisibleChange, onCapture,
       const { filePath } = await takePhoto();
       // 센서 방향 그대로의 크기라 회전 전후가 다를 수 있어 크기는 넘기지 않는다
       const photo = await toUploadJpeg(filePath.startsWith('file://') ? filePath : `file://${filePath}`);
+
+      // 사진을 찍고 줄이는 사이에 화면을 나갔으면(취소, 시간 초과) 기록을 시작하지 않는다
+      if (!mountedRef.current) {
+        return;
+      }
 
       onCapture(photo);
     } catch (err) {

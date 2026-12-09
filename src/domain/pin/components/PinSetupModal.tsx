@@ -67,7 +67,13 @@ export default function PinSetupModal({ mode, onClose }: Readonly<{ mode: PinSet
   };
 
   return (
-    <Modal transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
+    <Modal
+      transparent
+      animationType="fade"
+      statusBarTranslucent
+      supportedOrientations={['portrait', 'portrait-upside-down', 'landscape-left', 'landscape-right']}
+      onRequestClose={onClose}
+    >
       <View className="flex-1 items-center justify-center gap-3 bg-black/50 p-6">
         <PinPad
           key={step}

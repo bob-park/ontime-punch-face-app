@@ -94,7 +94,10 @@ export default function FloatingTabBar({
       offset.value = offsetAt(gesture.moveX);
     },
     onPanResponderRelease: (_, gesture) => handleDragEnd(gesture.moveX),
-    onPanResponderTerminate: (_, gesture) => handleDragEnd(gesture.moveX),
+    // 시스템이 끌기를 가져가면(취소) 탭을 바꾸지 않고 제자리로 돌린다
+    onPanResponderTerminate: () => {
+      offset.value = withSpring(state.index * step, { damping: 18, stiffness: 220, mass: 0.9 });
+    },
   });
 
   const indicatorStyle = useAnimatedStyle(() => ({
@@ -107,7 +110,12 @@ export default function FloatingTabBar({
       style={{ bottom: Math.max(insets.bottom, 16) }}
       pointerEvents="box-none"
     >
-      <View ref={barRef} {...panResponder.panHandlers}>
+      <View
+        ref={barRef}
+        // 끌기 첫 순간부터 맞는 위치를 쓰도록 미리 재 둔다(화면 회전·크기 변경 때도 다시 잰다)
+        onLayout={() => barRef.current?.measureInWindow((x: number) => (barXRef.current = x))}
+        {...panResponder.panHandlers}
+      >
         <GlassView
           glassEffectStyle="regular"
           colorScheme={isDark ? 'dark' : 'light'}

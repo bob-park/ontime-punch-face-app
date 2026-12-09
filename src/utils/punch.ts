@@ -84,7 +84,8 @@ export function recordPunches(
           face,
           status: 'recorded',
           ...(times?.leaveWorkAt && { leaveWorkAt: times.leaveWorkAt }),
-          ...(times?.clockOutTime && { clockOutTime: times.clockOutTime }),
+          // 출근 응답의 퇴근 시각(다시 출근한 경우 등)은 담지 않는다. 조기 퇴근 판정은 퇴근에만 쓴다
+          ...(kind === 'OUT' && times?.clockOutTime && { clockOutTime: times.clockOutTime }),
         };
       } catch (error) {
         return { face, status: 'failed', reason: errorReason(error) };
@@ -98,7 +99,7 @@ function toMillis(value: string): number {
   return new Date(value.replace(/(\.\d{3})\d+/, '$1')).getTime();
 }
 
-/** 실제 퇴근 시간이 퇴근 예상 시간보다 몇 분 이른지(올림). 이르지 않거나 값이 없거나 읽을 수 없으면 0. */
+/** 실제 퇴근 시간이 퇴근 예상 시간보다 몇 분 이른지(내림). 이르지 않거나 값이 없거나 읽을 수 없으면 0. */
 export function earlyLeaveMinutes(outcome: PunchOutcome): number {
   if (outcome.status !== 'recorded' || !outcome.leaveWorkAt || !outcome.clockOutTime) {
     return 0;
@@ -106,7 +107,8 @@ export function earlyLeaveMinutes(outcome: PunchOutcome): number {
 
   const early = toMillis(outcome.leaveWorkAt) - toMillis(outcome.clockOutTime);
 
-  return early > 0 ? Math.ceil(early / 60_000) : 0;
+  // 내림: 1분이 안 되는 차이(예상 시각 직전에 찍은 경우)는 조기 퇴근으로 보지 않는다
+  return early > 0 ? Math.floor(early / 60_000) : 0;
 }
 
 export function isEarlyLeave(outcome: PunchOutcome): boolean {

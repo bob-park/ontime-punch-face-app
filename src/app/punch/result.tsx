@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -24,16 +24,27 @@ export default function PunchResult() {
   const { width } = useWindowDimensions();
   const remaining = useSharedValue(1);
 
+  // 자동 복귀와 누름이 겹치거나 두 번 눌러도 한 번만 돌아간다
+  const leftRef = useRef<boolean>(false);
+  const handleBack = () => {
+    if (leftRef.current) {
+      return;
+    }
+
+    leftRef.current = true;
+    router.back();
+  };
+
   // useEffect
   useEffect(() => {
     if (!lastPunch) {
-      router.back();
+      handleBack();
       return;
     }
 
     remaining.value = withTiming(0, { duration: AUTO_RETURN_MS, easing: Easing.linear });
 
-    const timeoutId = setTimeout(() => router.back(), AUTO_RETURN_MS);
+    const timeoutId = setTimeout(handleBack, AUTO_RETURN_MS);
 
     return () => clearTimeout(timeoutId);
   }, []);
@@ -49,7 +60,7 @@ export default function PunchResult() {
   const wide = width >= 768;
 
   return (
-    <Pressable className="size-full" accessibilityLabel={t('result.back')} onPress={() => router.back()}>
+    <Pressable className="size-full" accessibilityLabel={t('result.back')} onPress={handleBack}>
       <SafeAreaView className="bg-body dark:bg-body-dark flex size-full">
         <View className={`flex-1 gap-5 p-6 ${wide ? 'flex-row' : 'flex-col'}`}>
           <PunchPhoto punch={lastPunch} />

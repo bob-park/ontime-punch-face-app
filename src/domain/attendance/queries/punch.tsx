@@ -1,4 +1,4 @@
-import { useContext, useRef, useState } from 'react';
+import { useContext, useRef } from 'react';
 
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -22,9 +22,6 @@ export function usePunch() {
 
   // context
   const { accessToken } = useContext(AuthContext);
-
-  // state
-  const [isLoading, setIsLoading] = useState<boolean>(false);
 
   // store
   const setLastPunch = useStore((store) => store.setLastPunch);
@@ -94,7 +91,6 @@ export function usePunch() {
     }
 
     busyRef.current = true;
-    setIsLoading(true);
 
     return handleRun(kind, photo)
       .then((result) => {
@@ -110,9 +106,8 @@ export function usePunch() {
       })
       .finally(() => {
         busyRef.current = false;
-        setIsLoading(false);
       });
   };
 
-  return { punch: handlePunch, isLoading };
+  return { punch: handlePunch };
 }

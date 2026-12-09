@@ -9,6 +9,7 @@ import * as WebBrowser from 'expo-web-browser';
 
 import { useQueryClient } from '@tanstack/react-query';
 
+import { setUnauthorizedHandler } from '@/shared/api';
 import dayjs from '@/shared/dayjs';
 import { useStore } from '@/shared/store/rootStore';
 import { isAuthFailure, isManagerOrAbove } from '@/utils/auth';
@@ -164,6 +165,13 @@ export default function AuthProvider({ children }: Readonly<{ children: React.Re
     };
   }, [expiredAt, refreshToken]);
 
+  // 요청이 401 로 실패하면 만료 타이머를 기다리지 않고 갱신한다
+  useEffect(() => {
+    setUnauthorizedHandler(() => refreshToken && handleRefreshAccessToken(refreshToken));
+
+    return () => setUnauthorizedHandler(undefined);
+  }, [refreshToken]);
+
   const handleLogout = async () => {
     const redirectUri = makeRedirectUri({
       scheme: (scheme as string) || 'ontimepunchface',
@@ -259,6 +267,11 @@ export default function AuthProvider({ children }: Readonly<{ children: React.Re
         return data;
       }),
     ]).then(([expiredAt, idToken, accessToken, refreshToken]) => {
+      // 네트워크 없이 앱이 다시 켜져도, 토큰과 저장된 계정이 있으면 로그인 화면을 거치지 않는다.
+      // 계정 정보는 곧바로 서버에서 다시 확인하고, 인증 실패면 그때 세션을 끝낸다
+      const saved = useStore.getState().userinfo;
+      accessToken && saved && !useStore.getState().isLoggedIn && loggedIn(saved);
+
       setExpiredAt(expiredAt);
       setIdToken(idToken);
       setAccessToken(accessToken || '');
@@ -269,7 +282,8 @@ export default function AuthProvider({ children }: Readonly<{ children: React.Re
   const handleLoggedIn = (token: TokenResponse) => {
     const unixtimestamp = (token.expiresIn || 0) + token.issuedAt;
 
-    Promise.all([
+    // 저장이 끝난 뒤에 이어서 읽을 수 있도록 promise 를 돌려준다
+    return Promise.all([
       SecureStore.setItemAsync(KEY_ID_TOKEN, token.idToken || ''),
       SecureStore.setItemAsync(KEY_ACCESS_TOKEN, token.accessToken),
       SecureStore.setItemAsync(KEY_REFRESH_TOKEN, token.refreshToken || ''),

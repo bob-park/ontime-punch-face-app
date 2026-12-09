@@ -16,6 +16,13 @@ export function generateAuthHeader(accessToken: string) {
   };
 }
 
+let unauthorizedHandler: (() => void) | undefined;
+
+/** 요청이 401 로 실패했을 때 부를 함수를 등록한다 (AuthProvider 가 토큰 갱신을 건다). */
+export function setUnauthorizedHandler(handler?: () => void) {
+  unauthorizedHandler = handler;
+}
+
 const index = ky.extend({
   prefix: API_HOST,
   hooks: {
@@ -36,6 +43,9 @@ const index = ky.extend({
         }
 
         if (error instanceof HTTPError) {
+          // 만료 시각보다 먼저 토큰이 무효가 된 경우: 타이머를 기다리지 않고 바로 갱신을 시도하게 한다
+          error.response.status === 401 && unauthorizedHandler?.();
+
           const detail = (error.data as { detail?: unknown } | undefined)?.detail;
 
           Object.assign(error, {
