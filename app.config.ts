@@ -17,6 +17,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     bundleIdentifier: 'org.bobpark.ontime-punch-face-app',
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
+      NSCameraUsageDescription: '출퇴근 얼굴 인식을 위해 카메라를 사용합니다.',
     },
   },
   android: {
@@ -27,7 +28,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       backgroundImage: './assets/images/android-icon-background.png',
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
-    permissions: ['android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION'],
+    permissions: [
+      'android.permission.ACCESS_COARSE_LOCATION',
+      'android.permission.ACCESS_FINE_LOCATION',
+      'android.permission.CAMERA',
+    ],
     predictiveBackGestureEnabled: false,
   },
   web: {
@@ -69,6 +74,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     'expo-audio',
+    [
+      'expo-image-picker',
+      {
+        photosPermission: '얼굴 등록에 쓸 사진을 고르기 위해 사진첩에 접근합니다.',
+        cameraPermission: '출퇴근 얼굴 인식을 위해 카메라를 사용합니다.',
+        microphonePermission: false,
+      },
+    ],
     'expo-font',
     'expo-secure-store',
     'expo-asset',
