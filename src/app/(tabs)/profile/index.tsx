@@ -81,7 +81,7 @@ export default function Info() {
   return (
     <SafeAreaView className="bg-body dark:bg-body-dark flex size-full" edges={['top', 'left', 'right']}>
       <ScrollView
-        contentContainerClassName={cx('gap-4 px-4 pt-4 pb-28', { 'flex-1 flex-row px-8': wide })}
+        contentContainerClassName={cx('gap-4 px-4 pt-4 pb-28', { 'grow flex-row px-8': wide })}
         alwaysBounceVertical={false}
       >
         <View

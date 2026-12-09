@@ -60,7 +60,7 @@ export default function PunchResult() {
   const wide = width >= 768;
 
   return (
-    <Pressable className="size-full" accessibilityLabel={t('result.back')} onPress={handleBack}>
+    <Pressable className="size-full" accessible={false} onPress={handleBack}>
       <SafeAreaView className="bg-body dark:bg-body-dark flex size-full">
         <View className={`flex-1 gap-5 p-6 ${wide ? 'flex-row' : 'flex-col'}`}>
           <PunchPhoto punch={lastPunch} />
@@ -81,7 +81,11 @@ export default function PunchResult() {
               ))}
             </ScrollView>
             <View className="gap-2">
-              <Text className="text-content-secondary dark:text-content-secondary-dark text-center text-base">
+              <Text
+                className="text-content-secondary dark:text-content-secondary-dark text-center text-base"
+                accessibilityRole="button"
+                onPress={handleBack}
+              >
                 {t('result.back')}
               </Text>
               <View className="bg-accent-muted dark:bg-accent-muted-dark h-1.5 overflow-hidden rounded-full">

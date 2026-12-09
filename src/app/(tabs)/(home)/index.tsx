@@ -22,6 +22,8 @@ import { useTranslation } from 'react-i18next';
 
 const WIDE = 1024;
 const MEDIUM = 768;
+// 칸으로 나누는 배치는 스크롤이 없다. 이보다 낮은 화면(폰 가로)은 쌓아서 스크롤한다
+const MIN_COLUMN_HEIGHT = 600;
 
 export default function Home() {
   // context
@@ -43,7 +45,8 @@ export default function Home() {
       setFacesUnlocked(false);
     }, []),
   );
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  const tall = height >= MIN_COLUMN_HEIGHT;
   const { colorScheme } = useColorScheme();
   const { coords, address, status } = useCurrentLocation();
 
@@ -119,12 +122,22 @@ export default function Home() {
           </TouchableOpacity>
         </View>
       )}
-      <PunchButton kind="IN" compact={width < MEDIUM} disabled={locationBlocked} onPress={() => handlePunch('IN')} />
-      <PunchButton kind="OUT" compact={width < MEDIUM} disabled={locationBlocked} onPress={() => handlePunch('OUT')} />
+      <PunchButton
+        kind="IN"
+        compact={width < MEDIUM || !tall}
+        disabled={locationBlocked}
+        onPress={() => handlePunch('IN')}
+      />
+      <PunchButton
+        kind="OUT"
+        compact={width < MEDIUM || !tall}
+        disabled={locationBlocked}
+        onPress={() => handlePunch('OUT')}
+      />
     </>
   );
 
-  if (width >= WIDE) {
+  if (width >= WIDE && tall) {
     return (
       <SafeAreaView className="bg-body dark:bg-body-dark flex size-full" edges={['top', 'left', 'right']}>
         <View className="flex-1 flex-row gap-5 px-8 pt-4 pb-28">
@@ -138,7 +151,7 @@ export default function Home() {
     );
   }
 
-  if (width >= MEDIUM) {
+  if (width >= MEDIUM && tall) {
     return (
       <SafeAreaView className="bg-body dark:bg-body-dark flex size-full" edges={['top', 'left', 'right']}>
         <View className="flex-1 flex-row gap-5 px-6 pt-4 pb-28">
@@ -158,7 +171,7 @@ export default function Home() {
     <SafeAreaView className="bg-body dark:bg-body-dark flex size-full" edges={['top', 'left', 'right']}>
       <ScrollView contentContainerClassName="gap-3 px-4 pt-2 pb-28">
         {info}
-        <View className="h-64 gap-3">{buttons}</View>
+        <View className="min-h-64 gap-3">{buttons}</View>
         <View className="min-h-48">
           <RecentPunchList limit={5} />
         </View>

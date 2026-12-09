@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { View } from 'react-native';
+import { ScrollView } from 'react-native';
 
 import usePinCheck from '@/domain/pin/usePinCheck';
 import PinPad from '@/shared/components/pin/PinPad';
@@ -38,7 +38,7 @@ export default function PinGate({ children }: Readonly<{ children: React.ReactNo
 
   return (
     <SafeAreaView className="bg-body dark:bg-body-dark flex size-full" edges={['top', 'left', 'right']}>
-      <View className="flex-1 items-center justify-center px-6 pb-28">
+      <ScrollView contentContainerClassName="grow items-center justify-center px-6 pb-28" alwaysBounceVertical={false}>
         <PinPad
           title={t('pin.enterTitle')}
           description={t('pin.enterDescription')}
@@ -47,7 +47,7 @@ export default function PinGate({ children }: Readonly<{ children: React.ReactNo
           error={lockedOut ? t('pin.lockedOut') : wrong ? t('pin.wrong') : undefined}
           onComplete={handleComplete}
         />
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }

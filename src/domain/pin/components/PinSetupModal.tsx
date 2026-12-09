@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { Modal, Text, TouchableOpacity, View } from 'react-native';
+import { Modal, ScrollView, Text, TouchableOpacity } from 'react-native';
 
 import { createStoredPin } from '@/domain/pin/hashPin';
 import usePinCheck from '@/domain/pin/usePinCheck';
@@ -74,7 +74,11 @@ export default function PinSetupModal({ mode, onClose }: Readonly<{ mode: PinSet
       supportedOrientations={['portrait', 'portrait-upside-down', 'landscape-left', 'landscape-right']}
       onRequestClose={onClose}
     >
-      <View className="flex-1 items-center justify-center gap-3 bg-black/50 p-6">
+      <ScrollView
+        className="bg-black/50"
+        contentContainerClassName="grow items-center justify-center gap-3 p-6"
+        alwaysBounceVertical={false}
+      >
         <PinPad
           key={step}
           title={t(step === 'current' ? 'pin.currentTitle' : step === 'new' ? 'pin.newTitle' : 'pin.confirmTitle')}
@@ -92,7 +96,7 @@ export default function PinSetupModal({ mode, onClose }: Readonly<{ mode: PinSet
         >
           <Text className="text-content dark:text-content-dark text-base font-semibold">{t('common.cancel')}</Text>
         </TouchableOpacity>
-      </View>
+      </ScrollView>
     </Modal>
   );
 }
