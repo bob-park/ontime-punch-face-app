@@ -1,0 +1,253 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>OnTime Punch Face — 로딩 표시 시안</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&display=swap" />
+<style>
+  body {
+    font-family:
+      Figtree,
+      -apple-system,
+      system-ui,
+      sans-serif;
+    background: #1c1c1e;
+    color: #eee;
+    padding: 24px;
+  }
+  p.sub {
+    color: #aaa;
+    font-size: 14px;
+    max-width: 900px;
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(520px, 1fr));
+    gap: 16px;
+  }
+  .card {
+    background: #2c2c2e;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .card .body {
+    padding: 12px 16px;
+  }
+  .card h3 {
+    margin: 0 0 4px;
+    font-size: 16px;
+  }
+  .card .body p {
+    color: #aaa;
+    font-size: 14px;
+    margin: 0;
+  }
+  .pair {
+    display: flex;
+  }
+  .col {
+    flex: 1;
+    padding: 16px;
+    background: var(--body);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .l {
+    --body: #f1f1f1;
+    --surface: #fff;
+    --accent: #1b1b1b;
+    --on: #fff;
+    --text: #000;
+    --sec: #474747;
+  }
+  .d {
+    --body: #1b1b1b;
+    --surface: #262626;
+    --accent: #f1f1f1;
+    --on: #111;
+    --text: #fff;
+    --sec: #9e9e9e;
+  }
+  .panel {
+    background: var(--surface);
+    border-radius: 16px;
+    height: 150px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--sec);
+  }
+  .btn {
+    background: var(--accent);
+    color: var(--on);
+    border-radius: 12px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-weight: 600;
+    font-size: 15px;
+  }
+  .ld {
+    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .btn .ld {
+    color: var(--on);
+    transform: scale(0.6);
+    margin: -8px;
+  }
+  /* dots */
+  .dots {
+    gap: 6px;
+    height: 40px;
+  }
+  .dots i {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    background: currentColor;
+    animation: dot 1s ease-in-out infinite;
+  }
+  .dots i:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+  .dots i:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+  @keyframes dot {
+    0%,
+    60%,
+    100% {
+      transform: translateY(0);
+      opacity: 0.35;
+    }
+    30% {
+      transform: translateY(-9px);
+      opacity: 1;
+    }
+  }
+  /* ring */
+  .ring {
+    width: 40px;
+    height: 40px;
+    position: relative;
+  }
+  .ring i {
+    position: absolute;
+    inset: 0;
+    border: 3px solid currentColor;
+    border-radius: 999px;
+    animation: ring 1.6s cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
+    opacity: 0;
+  }
+  .ring i:nth-child(2) {
+    animation-delay: 0.8s;
+  }
+  @keyframes ring {
+    0% {
+      transform: scale(0.2);
+      opacity: 1;
+    }
+    100% {
+      transform: scale(1);
+      opacity: 0;
+    }
+  }
+  /* bars */
+  .bars {
+    gap: 5px;
+    height: 40px;
+  }
+  .bars i {
+    width: 7px;
+    height: 30px;
+    border-radius: 3px;
+    background: currentColor;
+    animation: bar 1s ease-in-out infinite;
+  }
+  .bars i:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+  .bars i:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+  @keyframes bar {
+    0%,
+    100% {
+      transform: scaleY(0.4);
+      opacity: 0.4;
+    }
+    40% {
+      transform: scaleY(1);
+      opacity: 1;
+    }
+  }
+  /* spinner */
+  .spin {
+    width: 36px;
+    height: 36px;
+    border: 4px solid color-mix(in srgb, currentColor 15%, transparent);
+    border-top-color: currentColor;
+    border-radius: 999px;
+    animation: spin 0.8s linear infinite;
+    margin: 2px;
+  }
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ld i,
+    .spin {
+      animation-duration: 3s;
+    }
+  }
+</style>
+
+<h2>로딩 표시 시안 (daisyUI loading 모양)</h2>
+<p class="sub">
+  각 시안 왼쪽 light, 오른쪽 dark. 위는 목록을 불러오는 중, 아래는 버튼 안에서 쓰일 때입니다. 색은 Astryx
+  무채색(글자색)만 씁니다. 고른 모양 하나로 앱 전체의 iOS 기본 스피너를 바꿉니다.
+</p>
+
+<div class="cards" id="cards"></div>
+<script>
+  const variants = [
+    [
+      'A · loading-dots',
+      '점 세 개가 차례로 튀어 오릅니다. 가볍고 귀여워서 시계·버튼 분위기와 잘 맞습니다.',
+      '<span class="ld dots"><i></i><i></i><i></i></span>',
+    ],
+    [
+      'B · loading-ring',
+      '고리가 안에서 밖으로 퍼지며 사라집니다. 시계의 초 고리와 닮은 모양입니다.',
+      '<span class="ld ring"><i></i><i></i></span>',
+    ],
+    [
+      'C · loading-bars',
+      '막대 세 개가 차례로 늘었다 줄어듭니다. 소리 파형 같은 느낌.',
+      '<span class="ld bars"><i></i><i></i><i></i></span>',
+    ],
+    [
+      'D · loading-spinner',
+      '굵은 원호가 도는 모양. iOS 기본과 가장 비슷하지만 더 굵고 단순합니다.',
+      '<span class="ld"><span class="spin"></span></span>',
+    ],
+  ];
+  const side = (cls, ld) =>
+    `<div class="col ${cls}"><div class="panel">${ld}<span>사용자 목록을 불러오는 중</span></div><div class="btn">${ld}로그인 중</div></div>`;
+  document.getElementById('cards').innerHTML = variants
+    .map(
+      ([t, d, ld]) =>
+        `<div class="card"><div class="pair">${side('l', ld)}${side('d', ld)}</div><div class="body"><h3>${t}</h3><p>${d}</p></div></div>`,
+    )
+    .join('');
+</script>

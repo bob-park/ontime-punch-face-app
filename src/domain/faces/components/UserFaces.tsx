@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { ActivityIndicator, Alert, ScrollView, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { Alert, ScrollView, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
@@ -10,9 +10,9 @@ import { useDeleteFace, useRegisterFace, useUserFaces } from '@/domain/faces/que
 import { useUserSummary } from '@/domain/users/queries/users';
 import { ApiError } from '@/shared/api';
 import toUploadJpeg from '@/shared/components/camera/toUploadJpeg';
+import LoadingRing from '@/shared/components/loading/LoadingRing';
 import { type FaceErrorKey, faceErrorKey } from '@/utils/faceError';
 
-import { useColorScheme } from 'nativewind';
 import { useTranslation } from 'react-i18next';
 
 export default function UserFaces({ userUniqueId }: Readonly<{ userUniqueId: string }>) {
@@ -24,7 +24,6 @@ export default function UserFaces({ userUniqueId }: Readonly<{ userUniqueId: str
   const { t } = useTranslation();
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const { colorScheme } = useColorScheme();
 
   // queries
   const { user } = useUserSummary({ id: userUniqueId });
@@ -104,7 +103,7 @@ export default function UserFaces({ userUniqueId }: Readonly<{ userUniqueId: str
 
       {busy && (
         <View className="flex-row items-center gap-2">
-          <ActivityIndicator color={colorScheme === 'dark' ? '#ffffff' : '#000000'} />
+          <LoadingRing size={24} />
           <Text className="text-content-secondary dark:text-content-secondary-dark text-base">
             {t('faces.registering')}
           </Text>
@@ -117,7 +116,7 @@ export default function UserFaces({ userUniqueId }: Readonly<{ userUniqueId: str
       )}
 
       {isLoading ? (
-        <ActivityIndicator className="mt-6" color={colorScheme === 'dark' ? '#ffffff' : '#000000'} />
+        <LoadingRing className="mt-6" />
       ) : faces.length === 0 ? (
         <View className="flex-1 items-center justify-center">
           <Text className="text-content-secondary dark:text-content-secondary-dark text-center text-base">

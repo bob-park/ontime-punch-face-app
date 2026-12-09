@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState } from 'react';
 
-import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
+import { Text, TouchableOpacity, View } from 'react-native';
 
 import { exchangeCodeAsync, useAuthRequest } from 'expo-auth-session';
 import Constants from 'expo-constants';
@@ -8,6 +8,7 @@ import * as WebBrowser from 'expo-web-browser';
 
 import { MaterialIcons } from '@expo/vector-icons';
 
+import LoadingRing from '@/shared/components/loading/LoadingRing';
 import AppLogo from '@/shared/components/logo/AppLogo';
 import { AuthContext, discovery, redirectUri } from '@/shared/providers/auth/AuthProvider';
 import delay from '@/utils/delay';
@@ -100,7 +101,7 @@ export default function LoginPage() {
           }}
         >
           {isLoggingIn ? (
-            <ActivityIndicator size="small" color={isDark ? '#ffffff' : '#000000'} />
+            <LoadingRing size={24} />
           ) : (
             <MaterialIcons name="login" size={24} color={isDark ? '#111111' : '#ffffff'} />
           )}

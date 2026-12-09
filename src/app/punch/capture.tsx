@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
+import { Text, TouchableOpacity, View } from 'react-native';
 
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
@@ -9,6 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { PunchResult, usePunch } from '@/domain/attendance/queries/punch';
 import FaceCamera, { CapturedPhoto } from '@/shared/components/camera/FaceCamera';
 import { CAPTURE_IDLE_TIMEOUT_MS } from '@/shared/components/camera/constants';
+import LoadingRing from '@/shared/components/loading/LoadingRing';
 import { SafeAreaView } from '@/shared/components/safe-area/SafeAreaView';
 import type { PunchKind } from '@/utils/punch';
 
@@ -107,7 +108,7 @@ export default function PunchCapture() {
 
       {captured && (
         <View className="absolute inset-0 items-center justify-center gap-4 bg-black/70 p-8">
-          {!failure && <ActivityIndicator size="large" color="#ffffff" />}
+          {!failure && <LoadingRing size={56} color="#ffffff" />}
           <Text className="text-center text-2xl font-semibold text-white" accessibilityLiveRegion="polite">
             {failure ? t(FAILURE_KEYS[failure]) : t('capture.checking')}
           </Text>

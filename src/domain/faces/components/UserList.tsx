@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
 
-import { ActivityIndicator, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
 
 import { UserSummary } from '@/domain/users/apis/users.dto';
 import { useUserSummaries } from '@/domain/users/queries/users';
 import UserAvatar from '@/shared/components/avatar/UserAvatar';
+import LoadingRing from '@/shared/components/loading/LoadingRing';
 
 import { FlashList } from '@shopify/flash-list';
 import cx from 'classnames';
@@ -80,7 +81,7 @@ export default function UserList({ selectedId, onSelect }: Readonly<UserListProp
         />
       </View>
       {isLoading ? (
-        <ActivityIndicator className="mt-6" color={isDark ? '#ffffff' : '#000000'} />
+        <LoadingRing className="mt-6" />
       ) : isError ? (
         <View className="items-center gap-3 p-6">
           <Text className="text-content-secondary dark:text-content-secondary-dark text-center text-base">
