@@ -1,4 +1,4 @@
-import { ScrollView, Text, View } from 'react-native';
+import { Alert, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 
 import PunchBadge from '@/domain/attendance/components/PunchBadge';
 import UserAvatar from '@/shared/components/avatar/UserAvatar';
@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 export default function RecentPunchList({ limit }: Readonly<{ limit?: number }>) {
   // store
   const recentPunches = useStore((store) => store.recentPunches);
+  const clearRecentPunches = useStore((store) => store.clearRecentPunches);
 
   // hooks
   const { t } = useTranslation();
@@ -29,11 +30,27 @@ export default function RecentPunchList({ limit }: Readonly<{ limit?: number }>)
     return time.format('M/D HH:mm');
   };
 
+  const handleClear = () => {
+    Alert.alert(t('home.recentClearTitle'), t('home.recentClearMessage'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('home.recentClear'), style: 'destructive', onPress: clearRecentPunches },
+    ]);
+  };
+
   const items = limit ? recentPunches.slice(0, limit) : recentPunches;
 
   return (
     <View className="bg-surface dark:bg-surface-dark rounded-container flex-1 p-5">
-      <Text className="text-content dark:text-content-dark mb-2 text-lg font-semibold">{t('home.recent')}</Text>
+      <View className="mb-2 min-h-11 flex-row items-center justify-between">
+        <Text className="text-content dark:text-content-dark text-lg font-semibold">{t('home.recent')}</Text>
+        {recentPunches.length > 0 && (
+          <TouchableOpacity className="min-h-11 justify-center pl-3" accessibilityRole="button" onPress={handleClear}>
+            <Text className="text-content-secondary dark:text-content-secondary-dark text-sm font-medium">
+              {t('home.recentClear')}
+            </Text>
+          </TouchableOpacity>
+        )}
+      </View>
       {items.length === 0 ? (
         <View className="flex-1 items-center justify-center py-6">
           <Text className="text-content-secondary dark:text-content-secondary-dark text-center text-base">

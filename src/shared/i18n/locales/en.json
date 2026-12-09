@@ -34,7 +34,10 @@
     "account": "Signed in as",
     "recent": "Recent",
     "recentEmpty": "No records yet.\nClock in or out and it will show up here.",
-    "yesterday": "Yesterday"
+    "yesterday": "Yesterday",
+    "recentClear": "Clear all",
+    "recentClearTitle": "Clear all recent records?",
+    "recentClearMessage": "Only this list is cleared. Attendance records on the server are not changed."
   },
   "common": {
     "cancel": "Cancel",
@@ -60,7 +63,7 @@
     "failed": "Couldn't record",
     "back": "Tap anywhere to go back",
     "expectedLeave": "expected leave {{time}}",
-    "earlyLeave": "{{duration}} before expected {{time}}",
+    "earlyLeave": "<b>{{duration}}</b> before expected <b>{{time}}</b>",
     "earlyLeaveStamp": "Early leave",
     "hours": "{{count}} h",
     "minutes": "{{count}} min"

@@ -12,6 +12,7 @@ const createAttendanceSlice: SlicePattern<AttendanceState, BoundState> = (set) =
     set((state) => ({ recentPunches: [...items, ...state.recentPunches].slice(0, MAX_RECENT_PUNCHES) }), false, {
       type: 'attendance/addRecentPunches',
     }),
+  clearRecentPunches: () => set(() => ({ recentPunches: [] }), false, { type: 'attendance/clearRecentPunches' }),
   setLastPunch: (lastPunch) => set(() => ({ lastPunch }), false, { type: 'attendance/setLastPunch' }),
 });
 

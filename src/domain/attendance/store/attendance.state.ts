@@ -19,6 +19,7 @@ interface LastPunch {
 type AttendanceState = {
   recentPunches: RecentPunch[];
   addRecentPunches: (items: RecentPunch[]) => void;
+  clearRecentPunches: () => void;
   lastPunch?: LastPunch;
   setLastPunch: (lastPunch?: LastPunch) => void;
 };

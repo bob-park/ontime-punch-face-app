@@ -19,7 +19,7 @@ import { NO_CLOCK_IN_TODAY, type PunchKind, type PunchOutcome, earlyLeaveMinutes
 
 import cx from 'classnames';
 import { useColorScheme } from 'nativewind';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 
 const STAGGER_MS = 250;
 const STAMP_MS = 410;
@@ -91,7 +91,7 @@ export default function PunchOutcomeCard({ outcome, name, kind, at, index }: Rea
 
   const message = recorded
     ? early && leaveAt
-      ? `${time(recordedOutcome?.clockOutTime ?? at)} ${punchLabel} · ${t('result.earlyLeave', { time: time(leaveAt), duration: earlyDuration })}`
+      ? `${time(recordedOutcome?.clockOutTime ?? at)} ${punchLabel} · `
       : kind === 'IN' && leaveAt
         ? `${time(at)} ${punchLabel} · ${t('result.expectedLeave', { time: time(leaveAt) })}`
         : `${time(at)} ${punchLabel}`
@@ -135,6 +135,14 @@ export default function PunchOutcomeCard({ outcome, name, kind, at, index }: Rea
             </>
           )}
           {message}
+          {early && leaveAt && (
+            // 예상 시간과 이른 정도는 눈에 띄게 굵고 크게
+            <Trans
+              i18nKey="result.earlyLeave"
+              values={{ time: time(leaveAt), duration: earlyDuration }}
+              components={{ b: <Text className="text-content dark:text-content-dark text-lg font-bold" /> }}
+            />
+          )}
         </Text>
       </View>
       {recorded && (
