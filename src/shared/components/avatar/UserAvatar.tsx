@@ -38,6 +38,8 @@ export default function UserAvatar({ userUniqueId, name, size = 40 }: Readonly<U
         <Image
           style={{ position: 'absolute', width: size, height: size }}
           source={{ uri: getUserAvatarUrl(userUniqueId) }}
+          // FlashList 가 행을 재사용할 때 이전 사람의 사진이 남지 않게 한다(사진이 없는 사람은 404 라 덮어쓰지 못한다)
+          recyclingKey={userUniqueId}
           contentFit="cover"
           accessible={false}
           onLoad={() => setLoadedId(userUniqueId)}
