@@ -88,7 +88,7 @@ export default function Clock({ compact = false }: Readonly<{ compact?: boolean 
   const ringSize = compact ? 104 : 150;
 
   return (
-    <View className="flex-row items-center gap-5">
+    <View className="flex-row items-center justify-center gap-5">
       <View style={{ width: ringSize, height: ringSize }} accessible={false}>
         <Svg width={ringSize} height={ringSize} viewBox="0 0 100 100">
           <Circle cx={50} cy={50} r={44} fill="none" stroke={isDark ? '#ffffff1a' : '#0000000f'} strokeWidth={7} />
@@ -126,7 +126,7 @@ export default function Clock({ compact = false }: Readonly<{ compact?: boolean 
         </Svg>
       </View>
 
-      <View className="flex-1 items-start gap-1">
+      <View className="shrink items-start gap-1">
         <Text className="text-content-secondary dark:text-content-secondary-dark text-base font-medium">
           {now.toLocaleDateString(i18n.language, { year: 'numeric', month: 'long', day: 'numeric' })}{' '}
           {/* 토요일은 파랑, 일요일은 빨강 */}
