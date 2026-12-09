@@ -1,8 +1,8 @@
-import { useContext } from 'react';
+import { useCallback, useContext } from 'react';
 
 import { Linking, ScrollView, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 
 import { Ionicons } from '@expo/vector-icons';
 
@@ -13,6 +13,7 @@ import Clock from '@/shared/components/clock/Clock';
 import { SafeAreaView } from '@/shared/components/safe-area/SafeAreaView';
 import useCurrentLocation from '@/shared/location/useCurrentLocation';
 import { AuthContext } from '@/shared/providers/auth/AuthProvider';
+import { useStore } from '@/shared/store/rootStore';
 import type { PunchKind } from '@/utils/punch';
 
 import { useColorScheme } from 'nativewind';
@@ -25,9 +26,19 @@ export default function Home() {
   // context
   const { userinfo } = useContext(AuthContext);
 
+  // store
+  const setFacesUnlocked = useStore((store) => store.setFacesUnlocked);
+
   // hooks
   const { t } = useTranslation();
   const router = useRouter();
+
+  // 다른 탭으로 나오면 얼굴 등록 탭을 다시 잠근다
+  useFocusEffect(
+    useCallback(() => {
+      setFacesUnlocked(false);
+    }, []),
+  );
   const { width } = useWindowDimensions();
   const { colorScheme } = useColorScheme();
   const { coords, address, status } = useCurrentLocation();

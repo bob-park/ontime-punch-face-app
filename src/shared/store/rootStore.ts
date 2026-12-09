@@ -2,6 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { AttendanceState, RecentPunch } from '@/domain/attendance/store/attendance.state';
 import createAttendanceSlice from '@/domain/attendance/store/slice';
+import { PinState, StoredPin } from '@/domain/pin/store/pin.state';
+import createPinSlice from '@/domain/pin/store/slice';
 import createThemeSlice from '@/domain/theme/store/slice';
 import { ThemeState } from '@/domain/theme/store/theme.state';
 import createUserSlice from '@/domain/users/store/slice';
@@ -20,16 +22,24 @@ export const useStore = create<BoundState>()(
         ...createUserSlice(...a),
         ...createThemeSlice(...a),
         ...createAttendanceSlice(...a),
+        ...createPinSlice(...a),
       })),
       {
         name: 'ontime-punch-face-app',
         storage: createJSONStorage(() => AsyncStorage),
         partialize: (
           state,
-        ): { userinfo?: UserInfo; themePreference?: ThemePreference; recentPunches: RecentPunch[] } => ({
+        ): {
+          userinfo?: UserInfo;
+          themePreference?: ThemePreference;
+          recentPunches: RecentPunch[];
+          pin?: StoredPin;
+        } => ({
           userinfo: state.userinfo,
           themePreference: state.themePreference,
           recentPunches: state.recentPunches,
+          // shortcut: PIN 해시를 AsyncStorage 에 둔다(기기 저장소를 직접 읽을 수 있는 사람은 막지 못한다), 그 위협까지 막아야 하면 SecureStore 로 옮긴다
+          pin: state.pin,
         }),
       },
     ),
@@ -37,4 +47,4 @@ export const useStore = create<BoundState>()(
   ),
 );
 
-export type BoundState = UserState & ThemeState & AttendanceState;
+export type BoundState = UserState & ThemeState & AttendanceState & PinState;

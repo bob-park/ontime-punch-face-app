@@ -1,14 +1,17 @@
-import { use } from 'react';
+import { use, useCallback, useState } from 'react';
 
 import { ScrollView, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import Svg, { ClipPath, Defs, G, Polygon, Rect } from 'react-native-svg';
 
 import Constants from 'expo-constants';
+import { useFocusEffect } from 'expo-router';
 
+import PinSetupModal, { type PinSetupMode } from '@/domain/pin/components/PinSetupModal';
 import UserAvatar from '@/shared/components/avatar/UserAvatar';
 import { SafeAreaView } from '@/shared/components/safe-area/SafeAreaView';
 import { AuthContext } from '@/shared/providers/auth/AuthProvider';
 import { ThemeContext, ThemePreference } from '@/shared/providers/theme/ThemeProvider';
+import { useStore } from '@/shared/store/rootStore';
 
 import cx from 'classnames';
 import { useTranslation } from 'react-i18next';
@@ -54,9 +57,23 @@ export default function Info() {
   const { theme, onUpdateTheme } = use(ThemeContext);
   const { userinfo, onLogout } = use(AuthContext);
 
+  // state
+  const [pinMode, setPinMode] = useState<PinSetupMode>();
+
+  // store
+  const pin = useStore((store) => store.pin);
+  const setFacesUnlocked = useStore((store) => store.setFacesUnlocked);
+
   // hooks
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
+
+  // 다른 탭으로 나오면 얼굴 등록 탭을 다시 잠근다
+  useFocusEffect(
+    useCallback(() => {
+      setFacesUnlocked(false);
+    }, []),
+  );
 
   const wide = width >= 768;
 
@@ -137,6 +154,43 @@ export default function Info() {
             </View>
           </View>
 
+          <View className="bg-surface dark:bg-surface-dark rounded-container flex-row flex-wrap items-center justify-between gap-3 p-5">
+            <View className="flex-1">
+              <Text className="text-content dark:text-content-dark text-base font-semibold">{t('pin.setting')}</Text>
+              <Text className="text-content-secondary dark:text-content-secondary-dark text-sm">
+                {pin ? t('pin.settingOn', { count: pin.length }) : t('pin.settingOff')}
+              </Text>
+            </View>
+            {pin ? (
+              <View className="flex-row gap-2">
+                <TouchableOpacity
+                  className="border-divider dark:border-divider-dark rounded-element min-h-11 justify-center border px-4"
+                  accessibilityRole="button"
+                  onPress={() => setPinMode('change')}
+                >
+                  <Text className="text-content dark:text-content-dark text-base font-semibold">{t('pin.change')}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  className="border-error dark:border-error-dark rounded-element min-h-11 justify-center border px-4"
+                  accessibilityRole="button"
+                  onPress={() => setPinMode('remove')}
+                >
+                  <Text className="text-error-text dark:text-error-text-dark text-base font-semibold">
+                    {t('pin.remove')}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <TouchableOpacity
+                className="bg-accent dark:bg-accent-dark rounded-element min-h-11 justify-center px-5"
+                accessibilityRole="button"
+                onPress={() => setPinMode('set')}
+              >
+                <Text className="text-on-accent dark:text-on-accent-dark text-base font-semibold">{t('pin.set')}</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+
           <View className="bg-surface dark:bg-surface-dark rounded-container flex-row items-center justify-between p-5">
             <Text className="text-content dark:text-content-dark text-base">{t('profile.version')}</Text>
             <Text className="text-content-secondary dark:text-content-secondary-dark text-base">
@@ -145,6 +199,8 @@ export default function Info() {
           </View>
         </View>
       </ScrollView>
+
+      {pinMode && <PinSetupModal mode={pinMode} onClose={() => setPinMode(undefined)} />}
     </SafeAreaView>
   );
 }

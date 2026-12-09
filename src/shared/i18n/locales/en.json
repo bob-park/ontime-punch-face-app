@@ -112,5 +112,24 @@
     "lunch": "Enjoy your lunch",
     "afternoon": "Good afternoon",
     "evening": "Good evening"
+  },
+  "pin": {
+    "enterTitle": "Enter PIN",
+    "enterDescription": "A PIN is required for face registration",
+    "wrong": "Incorrect PIN",
+    "lockedOut": "Too many attempts. Try again in 30 seconds.",
+    "mismatch": "The PINs don't match. Choose again.",
+    "currentTitle": "Current PIN",
+    "newTitle": "New PIN",
+    "confirmTitle": "Enter it again",
+    "digits": "{{count}} digits",
+    "entered": "{{count}} of {{total}} digits entered",
+    "backspace": "Delete",
+    "setting": "Face registration PIN",
+    "settingOn": "{{count}}-digit PIN in use",
+    "settingOff": "Not set · anyone can open the Faces tab",
+    "set": "Set",
+    "change": "Change",
+    "remove": "Remove"
   }
 }

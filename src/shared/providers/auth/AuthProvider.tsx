@@ -107,6 +107,7 @@ export default function AuthProvider({ children }: Readonly<{ children: React.Re
   const isLoggedIn = useStore((store) => store.isLoggedIn);
   const loggedIn = useStore((store) => store.loggedIn);
   const loggedOut = useStore((store) => store.loggedOut);
+  const setPin = useStore((store) => store.setPin);
 
   // hooks
   const { t } = useTranslation();
@@ -193,6 +194,8 @@ export default function AuthProvider({ children }: Readonly<{ children: React.Re
     ]);
 
     loggedOut();
+    // PIN 을 잊었을 때의 초기화 방법: 로그아웃하면 PIN 도 지운다
+    setPin(undefined);
     setIdToken(undefined);
     setAccessToken('');
     setRefreshToken(undefined);
