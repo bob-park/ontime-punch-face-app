@@ -1,0 +1,311 @@
+# OnTime Punch Face Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** 출입구 공용 태블릿에서 출근/퇴근 버튼 → 얼굴 자동 촬영 → 인식된 사람 모두의 출퇴근 기록, 그리고 사용자별 얼굴 등록 관리를 하는 Expo 앱을 만든다.
+
+**Architecture:** 템플릿(expo-router + ky/React Query + Zustand + NativeWind)을 그대로 쓴다. 서버 호출 순서와 판정(누구를 기록하고 무엇을 실패로 볼지)은 React 와 무관한 순수 함수(`src/utils/`)에 두고 `node --test` 로 검증하며, 화면은 그 결과를 그리기만 한다. 카메라 감지는 `FaceCamera` 컴포넌트 하나에 가두어, 방법 1(VisionCamera)이 안 되면 그 파일만 방법 2(expo-camera + 서버 감지)로 바꾼다.
+
+**Tech Stack:** Expo SDK 58, React Native 0.88, expo-router, NativeWind 5, ky, @tanstack/react-query, zustand, react-native-reanimated, expo-location, expo-audio, react-native-vision-camera(≥5.0.10) + react-native-vision-camera-face-detector + react-native-nitro-modules, expo-image-picker, expo-image-manipulator, expo-keep-awake.
+
+**Spec:** `docs/superpowers/specs/2026-12-09-ontime-punch-face-design.md` — 실행자는 이 계획과 함께 읽는다. 목업은 `.superpowers/brainstorm/35126-1796796956/content/` 의 `home-final.html`, `capture-result.html`, `face-register.html`, `app-icon.html`.
+
+## Global Constraints
+
+- 브랜치 `feature/checked-in-face` 에서 작업한다. worktree·새 브랜치 금지. push 는 사용자가 요청할 때만.
+- `.env`, `google-services.json`, `GoogleService-Info.plist` 는 읽지도 수정하지도 않는다.
+- 규칙 문서: `AGENTS.md`, `docs/agents/**`. 컴포넌트 본문은 section comment 순서를 지키고, 셀렉터는 속성 단위, API 함수는 `api` + `generateAuthHeader(accessToken)` + `.json<DTO>()`.
+- 모든 API 호출(얼굴 API 포함)은 `EXPO_PUBLIC_API_HOST` 의 gateway 로 가고 `Authorization: Bearer <access token>` 을 붙인다.
+- 사용자 ID 는 끝까지 `string`. `Number()`·`parseInt` 로 바꾸지 않는다.
+- 디자인은 Astryx(`docs/design/astryx-design.md`): 색은 `@theme` 토큰(`-dark` 짝 포함)으로만, 12px/16px 모서리, 상태 색은 상태 표시에만. hex 하드코딩은 prop 으로만 색을 받는 곳(아이콘 color 등)에 한한다.
+- 모든 사용자 노출 문구는 `src/shared/i18n/locales/{ko,en}.json` 에 둔다. light/dark 모두 대응.
+- 터치 대상은 최소 44pt. 애니메이션은 `react-native-reanimated`, OS "동작 줄이기"를 따른다.
+- 반응형 기준: 너비 ≥1024 세 칸, 768~1023 두 칸, <768 한 줄. 고정 px 폭 금지.
+- 조정 상수(스펙 값): 얼굴 유지 시간 500ms, 촬영 화면 무얼굴 제한 30초, 결과 화면 자동 복귀 5초, 방금 기록 20건, `workType` 은 `OFFICE`.
+- 매 task 끝의 공통 검증: `yarn lint` 통과, `yarn prettier` 후 diff 없음, `npx tsc --noEmit` 통과, `yarn test` 통과(Task 3 이후).
+- 커밋 prefix: `feat` / `fix` / `refactor` / `build` / `docs` / `test`. 메시지 끝에 세션의 attribution 줄을 붙인다.
+- 목업이 없는 화면(Task 5 가 다루는 것)은 사용자 승인 전에 코딩하지 않는다.
+
+## Review Focus
+
+1. 인식 응답에 얼굴이 0개이거나 인식 요청이 실패 → 아무도 기록하지 않고 실패음, 첫 화면 복귀 (Task 3 `soundFor`, Task 10 기기 확인).
+2. 여러 명 중 한 명의 기록만 실패 → 나머지는 기록되고 그 사람만 실패 카드 (Task 3 `recordPunches` 테스트).
+3. 퇴근인데 오늘 출근 기록이 없음 / 어제 기록만 있음 → `NO_CLOCK_IN_TODAY` 실패, 서버 호출 없음 (Task 3 테스트).
+4. 밤새 방치 후 토큰 만료, 또는 Wi-Fi 순간 끊김 → 로그아웃되지 않고, 인증 실패일 때만 로그인 화면 (Task 3 `isAuthFailure` 테스트, Task 6).
+5. 요청이 진행 중인데 카메라가 계속 얼굴을 감지 → 요청은 한 번만 (Task 10: `onCapture` 는 활성 구간당 1회, 기기 확인).
+
+---
+
+### Task 1: 앱 정체성 변경과 템플릿 정리
+
+**Files:**
+- Modify: `app.config.ts`, `package.json`(`name`), `src/shared/store/rootStore.ts`, `src/shared/providers/auth/AuthProvider.tsx`, `src/app/login.tsx`, `src/app/_layout.tsx`, `src/app/(tabs)/_layout.tsx`, `src/app/(tabs)/_layout.ios.tsx`, `src/shared/i18n/locales/{ko,en}.json`, `README.md`(앱 이름·설명 한 단락)
+- Delete: `src/app/(tabs)/schedule/`, `src/app/(tabs)/notification/`, `src/domain/notifications/`, `src/shared/providers/notification/`
+- Create: `src/app/(tabs)/faces/_layout.tsx`, `src/app/(tabs)/faces/index.tsx`(빈 자리 화면)
+
+**Interfaces:**
+- Produces: 탭 route 이름 `(home)`, `faces`, `profile`. i18n 키 `tabs.home`(출퇴근/Punch), `tabs.faces`(얼굴 등록/Faces), `tabs.profile`(프로필/Profile). scheme `ontimepunchface`.
+
+- [ ] **Step 1: `app.config.ts` 수정** — `name: 'OnTime Punch Face'`, `slug: 'ontime-punch-face-app'`, `scheme: 'ontimepunchface'`, `orientation: 'default'`, `ios.bundleIdentifier: 'org.bobpark.ontime-punch-face-app'`, `android.package: 'org.bobpark.ontimepunchfaceapp'`. `android.googleServicesFile`, `ios.infoPlist.UIBackgroundModes`, `expo-notifications` 플러그인, `expo-audio` 의 `microphonePermission` 옵션을 제거한다(`'expo-audio'` 플러그인 자체는 유지). `extra.eas.projectId` 는 건드리지 않는다.
+- [ ] **Step 2: 알림 제거** — 위 Delete 목록을 지우고, `_layout.tsx` 에서 `NotificationProvider` 를, `rootStore.ts` 에서 notification slice·`userProviderId` 를, `AuthProvider.handleLogout` 에서 `deleteUserNotificationProvider` 호출을 제거한다. `package.json` 에서 `expo-notifications`, `expo-device` 를 제거한다(`yarn remove`). `react-native-toast-message` 는 다른 곳에서 쓰지 않으면 함께 제거한다.
+- [ ] **Step 3: 이름 맞추기** — `rootStore.ts` 의 persist/devtools name 을 `'ontime-punch-face-app'` 로, `AuthProvider` 의 scheme 기본값 2곳을 `'ontimepunchface'` 로, `login.tsx` 의 제목을 `OnTime Punch Face`, scopes 를 `['openid', 'profile', 'users:read:summary']` 로 바꾼다. `login.tsx` 의 한국어 문구는 i18n 키(`login.button`, `login.loading`)로 옮긴다.
+- [ ] **Step 4: 탭 3개** — 두 탭 레이아웃 모두 `(home)` / `faces` / `profile` 만 남긴다. 아이콘: iOS `NativeTabs` 는 SF Symbol `clock` / `faceid` / `person`, JS `Tabs`(Android)는 Ionicons `time` / `scan` / `person` (비활성은 `-outline`).
+- [ ] **Step 5: 검증** — `npx expo config --type public | grep -E "name|slug|scheme|bundleIdentifier|package|orientation"` 출력이 Step 1 값과 같다. `grep -rn "notification" src` 결과 없음. 공통 검증(lint/prettier/tsc) 통과.
+- [ ] **Step 6: Commit** — `refactor: rebrand template to ontime punch face and drop push notifications`
+
+### Task 2: 타당성 확인 (감지 방식 결정 지점)
+
+**Files:**
+- Modify: `package.json`, `app.config.ts`(카메라·사진첩 권한 플러그인)
+- Create: `src/shared/components/camera/FaceCamera.tsx`, `src/shared/components/camera/constants.ts`
+- Modify(임시): `src/app/(tabs)/faces/index.tsx` 에 `FaceCamera` 를 띄워 감지 여부를 표시
+
+**Interfaces:**
+- Produces:
+  ```ts
+  // constants.ts
+  export const FACE_HOLD_MS = 500;        // 얼굴이 이 시간 유지되면 촬영
+  export const MIN_FACE_RATIO = 0.12;     // 얼굴 폭 / 프리뷰 폭 하한 (기기에서 조정)
+  export const CAPTURE_IDLE_TIMEOUT_MS = 30_000;
+  // FaceCamera.tsx
+  export interface CapturedPhoto { uri: string; width: number; height: number } // JPEG, EXIF 회전 적용된 크기
+  export default function FaceCamera(props: {
+    active: boolean;                       // false 면 감지·촬영 중지
+    onFaceVisibleChange?: (visible: boolean) => void;
+    onCapture: (photo: CapturedPhoto) => void; // active 구간당 최대 1회
+  }): React.ReactElement;
+  ```
+- [ ] **Step 1: 의존성 설치** — `npx expo install react-native-vision-camera react-native-nitro-modules expo-image-picker expo-image-manipulator expo-keep-awake` 와 `yarn add react-native-vision-camera-face-detector`. `ctx7` 로 VisionCamera 5 와 face-detector 의 Expo config plugin·사용법을 확인하고(`npx ctx7@latest docs /margelo/react-native-vision-camera "..."`, `/luicfrr/react-native-vision-camera-face-detector`) `app.config.ts` 에 카메라 권한 문구(ko 기준 "출퇴근 얼굴 인식을 위해 카메라를 사용합니다")와 사진첩 권한 문구를 넣는다.
+- [ ] **Step 2: `FaceCamera` 구현(방법 1)** — 전면 카메라, 기기 내 얼굴 감지, 얼굴 폭 비율 ≥ `MIN_FACE_RATIO` 가 `FACE_HOLD_MS` 동안 유지되면 사진을 찍어 JPEG(긴 변 1600px 이하로 `expo-image-manipulator` 리사이즈)로 `onCapture` 호출. 호출 후에는 `active` 가 false→true 로 다시 바뀔 때까지 재촬영하지 않는다. 권한이 없으면 요청하고, 거부되면 안내 문구와 설정 열기 버튼을 보여 준다.
+- [ ] **Step 3: 빌드** — `npx expo prebuild --clean` 후 `yarn ios`, `yarn android`. 둘 다 빌드가 끝나고 앱이 뜨는지 확인한다. 실패하면 오류 전문을 기록한다.
+- [ ] **Step 4: 기기 확인 (사용자 요청 지점)** — 시뮬레이터는 얼굴 감지가 안 되므로, 사용자에게 실제 iPad 와 Android 기기에 dev build 를 설치해 얼굴 등록 탭에서 "얼굴 감지됨" 표시가 뜨고 자동 촬영되는지 확인을 요청한다. 가로·세로 회전 시 프리뷰 방향도 확인받는다.
+- [ ] **Step 5: 결정** — 두 플랫폼 모두 되면 방법 1 유지. 한쪽이라도 빌드 또는 감지가 안 되면 `FaceCamera.tsx` 만 방법 2 로 다시 쓴다: `expo-camera` 로 1초 간격 촬영 → Task 4 의 `recognizeFaces` 호출 → 얼굴이 1개 이상이면 그 사진으로 `onCapture`. 이 경우 VisionCamera 관련 3개 패키지를 제거하고, 결정과 근거를 스펙 4절에 한 줄 추가한다. 인터페이스는 그대로다.
+- [ ] **Step 6: gateway 확인 (실제 호출)** — 사용자에게 access token 을 받을 방법을 묻는다(권장: dev build 에서 로그인 후 임시 로그로 호출 결과만 확인. `ontime` CLI 의 저장 토큰을 쓰려면 사용자 허락 필요). 확인할 것 네 가지와 결과를 스펙 3절에 기록한다:
+  1. 얼굴 API 경로: `GET {host}/api/faces?size=1` 이 200 인가(아니면 사용자에게 gateway 경로를 묻는다).
+  2. `GET /api/v2/attendance/records?userUniqueId=<문자열 ID>&startDate=&endDate=` 가 200 이고 배열인가, 항목의 `id` 가 JSON 숫자인지 문자열인지, 2^53 을 넘는 크기인지.
+  3. `POST /api/v2/attendance/records/clock/in` 에 `userUniqueId` 를 **문자열**로, 로그인 계정과 **다른** 사용자로 보내 성공하는가(테스트 대상 사용자는 사용자에게 지정받는다. 호출은 1회).
+  4. 같은 사용자에게 `clock/in` 을 한 번 더 보냈을 때의 응답(상태 코드와 `code`)을 기록한다.
+  결과에 따른 처리: 문자열 ID 가 거절되면 요청 본문을 직접 조립해 따옴표 없는 숫자로 보낸다. 기록 `id` 가 2^53 을 넘는 JSON 숫자면 응답을 `text()` 로 받아 `"id":\s*(\d+)` 를 문자열로 치환한 뒤 파싱한다. 둘 다 Task 4 의 `attendance.ts` 안에서만 처리한다.
+- [ ] **Step 7: Commit** — `build: add camera stack and face camera component`
+
+### Task 3: 순수 로직과 테스트
+
+**Files:**
+- Create: `src/utils/faceBox.ts`, `src/utils/punch.ts`, `src/utils/auth.ts`, 그리고 각각의 `*.test.ts`
+- Modify: `package.json`(`"test": "node --test \"src/utils/**/*.test.ts\""`), `tsconfig.json`(`"allowImportingTsExtensions": true`)
+
+Node 26 은 TypeScript 를 그대로 실행한다. 이 파일들은 `@/` alias·enum·React/Expo import 를 쓰지 않고, 테스트는 `./punch.ts` 처럼 확장자를 붙여 import 한다.
+
+**Interfaces:**
+- Produces:
+  ```ts
+  // faceBox.ts
+  export type Box = { x: number; y: number; width: number; height: number };
+  export type Size = { width: number; height: number };
+  /** 이미지 픽셀 좌표의 box 를, 이미지를 contain 으로 맞춘 view 안의 좌표로 옮긴다(여백 offset 포함). */
+  export function scaleBox(box: Box, image: Size, view: Size): Box;
+
+  // punch.ts
+  export const UNREGISTERED = 'unregistered face';
+  export type PunchKind = 'IN' | 'OUT';
+  export type Coords = { latitude: number; longitude: number };
+  export type RecognizedFace = { userUniqueId: string; similarity: number | null; box: Box };
+  export type AttendanceRecord = { id: string; workingDate: string };
+  export type PunchOutcome =
+    | { face: RecognizedFace; status: 'recorded' }
+    | { face: RecognizedFace; status: 'unregistered' }
+    | { face: RecognizedFace; status: 'failed'; reason: string }; // 'NO_CLOCK_IN_TODAY' 또는 서버 detail
+  export type PunchApi = {
+    clockIn(req: { userUniqueId: string; workType: 'OFFICE' } & Coords): Promise<unknown>;
+    clockOut(req: { userUniqueId: string; attendanceRecordId: string } & Coords): Promise<unknown>;
+    getRecords(req: { userUniqueId: string; startDate: string; endDate: string }): Promise<AttendanceRecord[]>;
+  };
+  export function pickTodayRecordId(records: AttendanceRecord[], today: string): string | undefined; // workingDate===today 인 마지막 항목
+  export function recordPunches(kind: PunchKind, faces: RecognizedFace[], coords: Coords, today: string, api: PunchApi): Promise<PunchOutcome[]>; // faces 와 같은 순서, 절대 reject 하지 않음
+  export function soundFor(outcomes: PunchOutcome[]): 'success' | 'failure'; // recorded 가 1개 이상이면 success
+  export function errorReason(error: unknown): string; // ProblemDetail 의 detail, 없으면 message, 없으면 'UNKNOWN'
+
+  // auth.ts
+  export function isManagerOrAbove(role?: string): boolean;      // ROLE_ADMIN, ROLE_MANAGER 만 true
+  export function isAuthFailure(error: unknown): boolean;        // 서버가 인증 실패라고 답한 경우만 true
+  ```
+- [ ] **Step 1: 실패하는 테스트 작성** (`node:test` + `node:assert/strict`)
+  - `faceBox.test.ts`: 이미지 1000×500 을 view 500×500 에 맞추면 `scaleBox({x:100,y:50,width:200,height:100}, …)` 는 `{x:50,y:150,width:100,height:50}` (scale 0.5, 세로 여백 125). 이미지 500×1000 → view 500×500 이면 가로 여백 125 가 더해진다.
+  - `punch.test.ts`:
+    - `pickTodayRecordId([{id:'1',workingDate:'2026-12-08'},{id:'2',workingDate:'2026-12-09'},{id:'3',workingDate:'2026-12-09'}], '2026-12-09') === '3'`; 오늘 것이 없으면 `undefined`.
+    - IN, 얼굴 `[A, UNREGISTERED, B]`, `clockIn` 이 B 에서만 reject(`{detail:'이미 출근'}`) → 결과 상태 `['recorded','unregistered','failed']`, B 의 `reason === '이미 출근'`, `clockIn` 호출은 2회이고 `workType:'OFFICE'` 와 좌표가 들어 있다, 호출된 `userUniqueId` 가 입력 문자열과 `===`.
+    - OUT, `getRecords` 가 어제 기록만 반환 → `failed` / `'NO_CLOCK_IN_TODAY'`, `clockOut` 호출 0회.
+    - OUT, 오늘 기록 `id:'13286'` → `clockOut` 이 `attendanceRecordId:'13286'` 로 1회 호출.
+    - OUT, `getRecords` 자체가 reject → 그 사람만 `failed`, 다른 사람은 계속 처리.
+    - `soundFor([])==='failure'`, 전부 unregistered → `'failure'`, 하나라도 recorded → `'success'`.
+  - `auth.test.ts`: `isManagerOrAbove('ROLE_ADMIN')`, `('ROLE_MANAGER')` true / `('ROLE_USER')`, `(undefined)` false. `isAuthFailure(new TypeError('Network request failed'))` false, `({code:'invalid_grant'})` true, `({response:{status:401}})` true, `({response:{status:503}})` false, `(new Error('timeout'))` false.
+- [ ] **Step 2: 실패 확인** — `yarn test` → 모듈 없음으로 FAIL.
+- [ ] **Step 3: 구현** — 위 시그니처대로. `recordPunches` 는 얼굴마다 `try/catch` 로 독립 처리하고 `Promise.all` 로 병렬 실행한다.
+- [ ] **Step 4: 통과 확인** — `yarn test` → 전부 PASS. 공통 검증 통과.
+- [ ] **Step 5: Commit** — `feat: add punch, face box and auth pure logic with tests`
+
+### Task 4: API 모듈과 query hook
+
+**Files:**
+- Create: `src/domain/faces/apis/faces.dto.ts`, `src/domain/faces/apis/faces.ts`, `src/domain/faces/queries/faces.tsx`, `src/domain/attendance/apis/attendance.dto.ts`, `src/domain/attendance/apis/attendance.ts`
+- Modify: `src/domain/users/apis/users.dto.ts`, `src/domain/users/apis/users.ts`; Create: `src/domain/users/queries/users.tsx`
+
+**Interfaces:**
+- Consumes: Task 3 의 `Box`, `RecognizedFace`, `AttendanceRecord`, `Coords`; Task 2 Step 6 의 gateway 확인 결과(경로, ID 직렬화).
+- Produces:
+  ```ts
+  // faces.dto.ts
+  interface RegisteredFace { id: number; userUniqueId: string; createdAt: string; box: Box | null; imageUrl: string | null }
+  // faces.ts  (경로 prefix 는 'api/faces' — Task 2 결과로 확정)
+  recognizeFaces(imageUri: string, auth: AuthRequestHeader): Promise<{ faces: RecognizedFace[] }>;
+  getFaces(req: { userUniqueId?: string; page: number; size: number }, auth): Promise<PagedModel<RegisteredFace>>;
+  registerFace(req: { userUniqueId: string; imageUri: string }, auth): Promise<{ id: number; userUniqueId: string; box: Box }>;
+  deleteFace(id: number, auth): Promise<void>;
+  // faces.tsx
+  useUserFaces({ userUniqueId }): { faces: RegisteredFace[]; isLoading: boolean; fetchNextPage; hasNextPage };   // key ['faces', userUniqueId]
+  useRegisterFace({ userUniqueId }, handle: QueryMutationHandle<…>): { registerFace; isLoading };               // 성공 시 ['faces', userUniqueId] invalidate
+  useDeleteFace({ userUniqueId }, handle): { deleteFace; isLoading };
+  // attendance.ts
+  clockIn(req, auth), clockOut(req, auth), getAttendanceRecords(req, auth): Promise<AttendanceRecord[]>;        // PunchApi 와 같은 req 모양, 기록 id 는 string 으로 변환해 반환
+  // users
+  interface UserSummary { id: string; userId: string; username: string; position?: { name: string }; groups: { name: string }[] }
+  getUserSummaries(req: { username?: string; page: number; size: number }, auth): Promise<PagedModel<UserSummary>>; // isDeleted=false, sort=username,asc
+  getUserSummary(id: string, auth): Promise<UserSummary>;
+  getUserAvatarUrl(id: string): string;                                  // `${API_HOST}/api/v1/users/${id}/avatar`
+  useUserSummaries({ username }): { users; isLoading; fetchNextPage; hasNextPage };  // key ['users','summaries',username]
+  useUserSummary({ id }): { user?: UserSummary; isLoading };                          // key ['users', id, 'summary'], staleTime 1시간
+  ```
+- [ ] **Step 1: DTO 확정** — `position`·`groups` 의 실제 필드명은 `~/Downloads/authorization-server-apis.json` 의 `schema-user-position-response`, `schema-user-group-response` 를 `python3 -I` 로 읽어 맞춘다(위 `name` 은 가정).
+- [ ] **Step 2: 구현** — multipart 는 `FormData` 에 `{ uri, name: 'face.jpg', type: 'image/jpeg' }` 를 넣는다(등록의 폼 필드명은 `user_unique_id`, `image`). 무한 스크롤은 기존 `getNextPageParams` 를 쓴다. ky 에러는 `HTTPError.response.json()` 의 ProblemDetail/FastAPI `{detail}` 을 읽어 `detail` 과 `status` 를 가진 객체로 다시 throw 해 `errorReason` 이 읽을 수 있게 한다(`src/shared/api/index.ts` 의 `afterResponse` 가 아니라 `beforeError` hook 한 곳에서).
+- [ ] **Step 3: 검증** — 공통 검증. dev build 에서 임시로 `getFaces({page:0,size:1})` 와 `getUserSummaries({page:0,size:1})` 를 호출해 200 과 예상 모양을 확인하고 임시 코드는 지운다.
+- [ ] **Step 4: Commit** — `feat: add faces, attendance and user summary apis`
+
+### Task 5: 남은 화면 목업 승인 (사용자 승인 지점)
+
+**Files:** `.superpowers/brainstorm/…/content/` 에 새 html(커밋 대상 아님), 승인 결과는 스펙 5.8절에 추가.
+
+- [ ] **Step 1** — `ui-ux-pro-max` 스킬과 Visual Companion(`superpowers:brainstorming` 의 `visual-companion.md`)으로 화면마다 시안 3개 이상을 보여 준다: (a) 권한 없음 화면, (b) 프로필, (c) 얼굴 등록의 촬영 미리보기("등록"/"다시 찍기"), (d) 폰·세로(<768, 768~1023)에서의 출퇴근 화면과 얼굴 등록 목록→상세. 기존 목업의 색·모서리·탭을 그대로 쓴다. Orca 안이면 `orca tab create --url <url>` 로 연다.
+- [ ] **Step 2** — 사용자가 고른 안을 스펙 5.8절에 화면별 한두 줄로 적고 커밋한다(`docs: record approved mockups for remaining screens`). 승인 전에는 Task 6·8·12·13 의 해당 화면을 코딩하지 않는다.
+
+### Task 6: 인증 — 역할 제한, 세션 유지, 화면 꺼짐 방지
+
+**Files:**
+- Modify: `src/shared/providers/auth/AuthProvider.tsx`, `src/app/_layout.tsx`, `src/app/login.tsx`, locales
+- Create: `src/app/forbidden.tsx`
+
+**Interfaces:**
+- Consumes: `isManagerOrAbove`, `isAuthFailure` (Task 3).
+- Produces: `AuthContext` 에 `isManager: boolean`, `sessionExpired: boolean` 추가.
+
+- [ ] **Step 1: 역할 가드** — `_layout.tsx` 의 `Stack.Protected` 를 셋으로 나눈다: `isLoggedIn && isManager` → `(tabs)`, `punch`, `face-capture` / `isLoggedIn && !isManager` → `forbidden` / `!isLoggedIn` → `login`, `callback`. 각 `redirectTo` 를 명시한다(기존 주석의 이유 그대로).
+- [ ] **Step 2: `forbidden.tsx`** — Task 5 에서 승인된 안. 문구 `forbidden.title`("관리자 권한이 없습니다"), `forbidden.description`("매니저 이상 권한 계정만 사용할 수 있습니다"), 로그아웃 버튼(`onLogout`).
+- [ ] **Step 3: 세션 유지** — `AuthProvider` 의 userinfo 조회 실패와 `refreshAsync` 실패 처리에서, `isAuthFailure(err)` 일 때만 로그아웃한다. 이 자동 로그아웃은 브라우저(end-session)를 열지 않고 토큰만 지운 뒤 `sessionExpired = true` 로 둔다. 그 외 오류는 상태를 유지하고 30초 뒤 다시 시도한다. 사용자가 누른 로그아웃은 기존 동작(end-session) 그대로다.
+- [ ] **Step 4: 로그인 화면 안내** — `sessionExpired` 면 `login.sessionExpired`("관리자가 다시 로그인해야 합니다")를 보여 준다. 로그인 성공 시 false 로 돌린다.
+- [ ] **Step 5: 화면 꺼짐 방지** — `_layout.tsx` 의 `RootLayout` 에서 `useKeepAwake()`.
+- [ ] **Step 6: 검증** — 공통 검증. 시뮬레이터: `ROLE_USER` 계정 로그인 → 권한 없음 화면과 로그아웃 동작, 매니저 계정 → 탭 진입. 로그인 상태에서 Mac 네트워크를 끊고 1분 뒤 다시 연결해도 탭 화면에 머무는지 확인(Review Focus 4). 테스트 계정이 없으면 사용자에게 요청한다.
+- [ ] **Step 7: Commit** — `feat: gate app by manager role and keep kiosk session alive`
+
+### Task 7: 위치와 방금 기록 상태
+
+**Files:**
+- Create: `src/shared/location/useCurrentLocation.tsx`, `src/domain/attendance/store/attendance.state.ts`, `src/domain/attendance/store/slice.ts`
+- Modify: `src/shared/store/rootStore.ts`
+
+**Interfaces:**
+- Produces:
+  ```ts
+  useCurrentLocation(): { coords?: Coords; address?: string; status: 'loading' | 'ready' | 'denied' | 'unavailable'; refresh(): Promise<Coords | undefined> };
+  // address: reverseGeocodeAsync 결과를 "시/도 구/군 도로명 번호" 순으로 이은 문자열. 실패 시 undefined (화면은 좌표를 소수 5자리로 표시)
+  type RecentPunch = { userUniqueId: string; username: string; kind: PunchKind; at: string /* ISO */ };
+  type LastPunch = { kind: PunchKind; photo: CapturedPhoto; outcomes: PunchOutcome[]; names: Record<string, string>; at: string };
+  type AttendanceState = {
+    recentPunches: RecentPunch[];                         // 최신순, 최대 20
+    addRecentPunches(items: RecentPunch[]): void;         // action 'attendance/addRecentPunches'
+    lastPunch?: LastPunch;                                // persist 하지 않음
+    setLastPunch(p?: LastPunch): void;                    // action 'attendance/setLastPunch'
+  };
+  ```
+- [ ] **Step 1** — slice 를 만들고 `rootStore` 에 합성, `partialize` 화이트리스트에 `recentPunches` 만 추가한다(이름·시각뿐이라 민감 정보 아님. 사진 경로와 `lastPunch` 는 넣지 않는다).
+- [ ] **Step 2** — `useCurrentLocation`: 마운트 시 사용 중 권한 요청 → `getLastKnownPositionAsync` 로 즉시 채우고 `getCurrentPositionAsync` 로 갱신. `refresh()` 는 최신 좌표를 다시 얻어 반환하고, 실패하면 최근 5분 이내의 캐시 좌표를, 그것도 없으면 `undefined` 를 반환한다.
+- [ ] **Step 3: 검증·Commit** — 공통 검증. `feat: add location hook and recent punches state`
+
+### Task 8: 출퇴근 첫 화면
+
+**Files:**
+- Modify: `src/app/(tabs)/(home)/index.tsx`, `src/app/global.css`(상태 색 토큰 `success`/`info`/`warning`/`error` 의 fill·muted·text 와 `-dark` 짝, Astryx 표 값), locales
+- Create: `src/domain/attendance/components/PunchButton.tsx`, `src/domain/attendance/components/RecentPunchList.tsx`, `src/shared/components/clock/Clock.tsx`
+
+- [ ] **Step 1** — 목업 `home-final.html` 대로: 정보(시계 초 단위·날짜, 현재 위치 카드, 로그인 계정 카드) / 버튼(출근 = accent 채움, 퇴근 = surface + divider 테두리, 아이콘 Ionicons `log-in-outline` / `log-out-outline`) / 방금 기록(아바타 `getUserAvatarUrl`, 이름, `dayjs` 로 "08:51"·"어제 18:32", 출근 배지 success-muted·퇴근 배지 info-muted, 빈 상태 문구). 반응형은 `useWindowDimensions().width` 로 세 칸/두 칸/한 줄(Task 5 승인안). 탭 바에 가리지 않도록 아래 여백을 준다.
+- [ ] **Step 2** — 버튼을 누르면 `router.push({ pathname: '/punch/capture', params: { kind: 'IN' | 'OUT' } })`. 위치 `status` 가 `denied`/`unavailable` 이면 버튼 영역 위에 경고 카드(`home.locationRequired`)와 설정 열기 버튼을 보여 주고, 버튼을 눌러도 이동하지 않는다.
+- [ ] **Step 3: 검증** — 공통 검증. iPad 시뮬레이터(mini, 11", 13")에서 가로·세로, light/dark, ko/en 을 확인하고 스크린샷을 남긴다. iPad 에서 네이티브 탭이 아래에 고정되는지 확인하고, 위에 뜨면 아래 고정 방법을 찾아 적용하되 안 되면 사용자에게 묻는다(스펙 5.1).
+- [ ] **Step 4: Commit** — `feat: add punch home screen`
+
+### Task 9: 효과음
+
+**Files:** Create: `assets/sounds/success.mp3`, `assets/sounds/failure.mp3`, `src/shared/sound/usePunchSound.tsx`
+
+**Interfaces:** `usePunchSound(): { play(kind: 'success' | 'failure'): void }` — `expo-audio` 의 `useAudioPlayer` 2개, 무음 스위치와 무관하게 재생되도록 `setAudioModeAsync({ playsInSilentMode: true })`.
+
+- [ ] **Step 1** — `ffmpeg` 로 직접 만든다(라이선스 문제 없음): 성공음은 880Hz 0.12초 + 1320Hz 0.2초 상승 2음, 실패음은 220Hz 0.35초 1음, 둘 다 끝에 fade-out. `ffmpeg` 가 없으면 사용자에게 설치를 요청하거나 음원 파일을 받는다.
+- [ ] **Step 2: 검증·Commit** — `afplay` 로 두 파일이 구분되어 들리는지 확인. 공통 검증. `feat: add punch result sounds`
+
+### Task 10: 촬영 화면과 기록 실행
+
+**Files:** Create: `src/app/punch/_layout.tsx`, `src/app/punch/capture.tsx`, `src/domain/attendance/queries/punch.tsx`; Modify: `src/app/(tabs)/faces/index.tsx`(Task 2 의 임시 코드 제거), locales
+
+**Interfaces:**
+- Consumes: `FaceCamera`, `recognizeFaces`, `clockIn`/`clockOut`/`getAttendanceRecords`, `getUserSummary`, `recordPunches`, `soundFor`, `useCurrentLocation`, `usePunchSound`, attendance slice.
+- Produces: `usePunch(): { punch(kind: PunchKind, photo: CapturedPhoto): Promise<'done' | 'no-face' | 'no-location' | 'error'>; isLoading }` — 순서: `refresh()` 로 좌표 → 없으면 `'no-location'`(서버 호출 없음) → `recognizeFaces` → 얼굴 0개면 `'no-face'` → `recordPunches`(today 는 `dayjs().format('YYYY-MM-DD')`) → 등록된 얼굴의 이름을 `queryClient.fetchQuery(['users', id, 'summary'])` 로 조회(실패 시 ID) → `setLastPunch`, `addRecentPunches`(recorded 만) → `'done'`. 어느 경우든 `play(soundFor(...))` 또는 실패음을 한 번 낸다.
+
+- [ ] **Step 1** — `capture.tsx`: 목업 `capture-result.html` 의 촬영 화면. 전체 화면 `FaceCamera`, 왼쪽 위 취소 버튼과 출근/퇴근 칩, 얼굴이 보이면 안내선 색을 success 로, 아래 안내 문구(`capture.guide`, `capture.auto`). `onCapture` → `active=false` 로 두고 "확인 중" 오버레이 → `punch()`. 결과 `'done'` 이면 `router.replace('/punch/result')`, 그 외에는 사유 문구(`capture.noFace`, `capture.noLocation`, `capture.error`)를 2초 보여 주고 `router.back()`. `CAPTURE_IDLE_TIMEOUT_MS` 동안 촬영이 없으면 `router.back()`.
+- [ ] **Step 2: 검증** — 공통 검증. 기기 확인(사용자 요청 지점): 한 명 출근 → 기록됨, 미등록 얼굴 → 기록 안 됨·실패음, 얼굴 없이 30초 → 첫 화면, 촬영 직후 계속 카메라를 봐도 서버 요청이 1회(dev 로그로 확인, Review Focus 5), 인식 요청 실패(기기 네트워크 끊기) → 실패음과 첫 화면 복귀(Review Focus 1).
+- [ ] **Step 3: Commit** — `feat: add face capture screen and punch flow`
+
+### Task 11: 결과 화면
+
+**Files:** Create: `src/app/punch/result.tsx`, `src/domain/attendance/components/PunchPhoto.tsx`, `src/domain/attendance/components/PunchOutcomeCard.tsx`; Modify: locales
+
+**Interfaces:** Consumes `lastPunch`(Task 7), `scaleBox`(Task 3).
+
+- [ ] **Step 1** — 목업 `capture-result.html` 의 B + 사진 위 이름표. `PunchPhoto`: `expo-image` `contentFit="contain"`, `onLayout` 으로 view 크기를 얻어 `scaleBox(box, photo, view)` 위치에 테두리와 이름표(`이름 · HH:mm 출근|퇴근`)를 그린다. 색: recorded = success, unregistered = warning, failed = error. 이미지를 좌우 반전하지 않는다.
+- [ ] **Step 2** — `PunchOutcomeCard`: 카드가 0.25초 간격으로 차례로 올라오고(translateY 30→0, opacity), recorded 카드에는 "출근"/"퇴근" 도장이 scale 3→1 로 찍힌다(easing `cubic-bezier(0.24, 1, 0.4, 1)`, 410ms). unregistered 는 `result.unregistered`("등록되지 않은 얼굴 · 기록하지 않았습니다"), failed 는 `reason` 이 `NO_CLOCK_IN_TODAY` 면 `result.noClockInToday`("오늘 출근 기록이 없습니다"), 아니면 서버 문구. `useReducedMotion()` 이면 애니메이션 없이 최종 상태만.
+- [ ] **Step 3** — 5초 남은 시간 막대와 자동 `router.dismissAll()`(첫 화면), 화면 아무 곳이나 누르면 즉시 복귀. `lastPunch` 가 없으면 바로 첫 화면으로. 두 칸 배치는 너비 ≥768, 그 미만은 사진 위·카드 아래.
+- [ ] **Step 4: 검증** — 공통 검증. 시뮬레이터에서 `setLastPunch` 에 3명(recorded 2, unregistered 1) 가짜 값을 넣는 임시 버튼으로 가로·세로, light/dark, ko/en, 동작 줄이기 설정을 확인하고 임시 버튼을 지운다. 기기에서 실제 촬영 사진의 테두리가 얼굴에 맞는지 확인(사용자 요청 지점). 한 명만 실패하는 경우의 표시 확인(Review Focus 2).
+- [ ] **Step 5: Commit** — `feat: add punch result screen with stamp animation`
+
+### Task 12: 얼굴 등록
+
+**Files:** Modify: `src/app/(tabs)/faces/index.tsx`; Create: `src/app/(tabs)/faces/[userId].tsx`(좁은 화면용 상세), `src/app/face-capture.tsx`(등록용 촬영 + 미리보기. `(tabs)/faces` 와 URL 이 겹치지 않도록 `faces/` 아래에 두지 않는다. param `userId`), `src/domain/faces/components/UserList.tsx`, `src/domain/faces/components/UserFaces.tsx`, `src/domain/faces/components/FaceTile.tsx`, `src/utils/faceError.ts` + `faceError.test.ts`; Modify: locales
+
+**Interfaces:** `faceErrorKey(status?: number): 'faces.error.faceCount' | 'faces.error.duplicate' | 'faces.error.image' | 'faces.error.retry'` — 422→faceCount("얼굴이 한 명만 나오게 찍어 주세요"), 409→duplicate("이미 다른 사람으로 등록된 얼굴입니다"), 400·413→image, 그 외(503·undefined 포함)→retry.
+
+- [ ] **Step 1: 테스트 먼저** — `faceError.test.ts` 에 위 여섯 경우(422, 409, 400, 413, 503, undefined)를 쓰고 FAIL 확인 → 구현 → PASS.
+- [ ] **Step 2: 목록 + 상세** — 목업 `face-register.html` 의 A. `UserList`: 검색 입력(300ms debounce → `useUserSummaries({ username })`), `FlashList` 무한 스크롤, 아바타·이름·`소속 · 직급`. 너비 ≥768 이면 왼쪽 목록 + 오른쪽 `UserFaces`, 미만이면 목록만 보이고 탭하면 `faces/[userId]` 로 이동. 선택 전 오른쪽은 안내 문구.
+- [ ] **Step 3: `UserFaces`/`FaceTile`** — 이름, "등록된 얼굴 N장", 버튼 "사진에서 선택"(ghost)·"카메라로 촬영"(primary). 타일: `expo-image` + `scaleBox` 로 얼굴 테두리, 등록일(`YYYY.MM.DD`), 삭제 버튼(error 색, 접근성 라벨). `imageUrl`/`box` 가 `null` 이면 자리 표시 아이콘. 삭제는 `Alert.alert` 확인("되돌릴 수 없습니다") 후 `useDeleteFace`.
+- [ ] **Step 4: 추가** — 사진첩: `expo-image-picker`(`mediaTypes: 'images'`) → `expo-image-manipulator` 로 JPEG·긴 변 1600px → `useRegisterFace`. 카메라: `/face-capture` 에서 `FaceCamera` 자동 촬영 → Task 5 승인안의 미리보기("등록"/"다시 찍기") → 등록. 실패는 `faceErrorKey(status)` 문구를 화면 안에 보여 준다. 성공하면 목록이 갱신된다.
+- [ ] **Step 5: 검증** — 공통 검증. 시뮬레이터: 검색, 선택, 사진첩에서 얼굴 사진 등록·삭제, 얼굴 없는 사진 등록 시 422 문구, light/dark·ko/en·가로/세로. presigned `imageUrl` 이 태블릿에서 열리지 않으면(저장소 주소 접근 불가) 사용자에게 알린다. 기기: 카메라 등록(사용자 요청 지점).
+- [ ] **Step 6: Commit** — `feat: add face registration screens`
+
+### Task 13: 프로필
+
+**Files:** Modify: `src/app/(tabs)/profile/index.tsx`, locales
+
+- [ ] **Step 1** — Task 5 승인안. 로그인 계정(이름, userId, 역할), 기존 테마 선택(문구를 i18n 으로, "체크" 텍스트는 Ionicons `checkmark` 로), 앱 버전(`Constants.expoConfig?.version`), 로그아웃 버튼.
+- [ ] **Step 2: 검증·Commit** — 공통 검증, light/dark·ko/en 확인. `feat: rebuild profile screen`
+
+### Task 14: 앱 아이콘과 스플래시
+
+**Files:** Create: `assets/brand/icon.svg`(1024, 배경 `#1b1b1b` + 흰 선 + 초록 `#64af4c` 체크), `assets/brand/glyph.svg`(투명 배경 전경), `assets/brand/glyph-mono.svg`; Replace: `assets/images/icon.png`, `android-icon-foreground.png`, `android-icon-background.png`, `android-icon-monochrome.png`, `splash-icon.png`, `favicon.png`, `assets/expo.icon/`(레이어 svg 와 `icon.json` 의 fill), Modify: `app.config.ts`(splash `backgroundColor: '#1b1b1b'`, adaptiveIcon `backgroundColor: '#1b1b1b'`), `src/shared/loaders/app/AnimateAppLoader.tsx`; Delete: 쓰지 않게 된 Expo 로고 이미지와 `splash-lottie.json`(`login.tsx` 도 같은 그림으로 교체한 뒤)
+
+- [ ] **Step 1** — 그림은 `app-icon.html` 의 `#ga` symbol 경로를 그대로 쓴다(viewBox 0 0 100 100, 선 굵기 5, round cap). Android 적응형 전경은 안전 영역(가운데 66%)에 들어가게 축소한다.
+- [ ] **Step 2** — PNG 변환: `rsvg-convert` 가 있으면 그것으로, 없으면 `npx --yes sharp-cli`. 크기: icon 1024, android 전경/배경/단색 512, splash-icon 400, favicon 48.
+- [ ] **Step 3** — `AnimateAppLoader` 와 `login.tsx` 의 Lottie 를 `react-native-svg` 로 그린 같은 그림 + 앱 이름으로 바꾼다(페이드아웃은 기존 그대로).
+- [ ] **Step 4: 검증** — 변환된 PNG 를 눈으로 확인(Read 로 열기). `npx expo prebuild --clean` 후 iOS·Android 시뮬레이터의 홈 화면 아이콘과 스플래시를 스크린샷으로 확인. 공통 검증.
+- [ ] **Step 5: Commit** — `feat: add app icon and splash screen`
+
+### Task 15: 마무리 점검
+
+- [ ] **Step 1** — `AGENTS.md` "Before finishing a branch": `git diff develop...HEAD --name-only`(`develop` 이 없으면 `main`) 로 바뀐 UI 파일을 나열하고 `better-interface` 스킬을 그 화면 범위로 실행한다. `HIGH` 는 고치되 모습이 바뀌는 수정은 먼저 사용자에게 묻는다. 나머지는 목록으로 보고만 한다.
+- [ ] **Step 2** — 공통 검증 전체와 `yarn test`. iPad·Android 시뮬레이터에서 light/dark, ko/en, 가로/세로를 화면마다 재확인.
+- [ ] **Step 3: 기기 전체 흐름 (사용자 요청 지점)** — iPad 와 Android 태블릿에서: 로그인 → 출근(1명, 여러 명, 미등록 포함) → 방금 기록 반영 → 퇴근 → 출근 기록 없는 사람의 퇴근 실패 표시 → 얼굴 등록·삭제 → 화면이 꺼지지 않음 → 밤새 둔 뒤 다음 날 첫 출근이 로그인 없이 되는지(Review Focus 4).
+- [ ] **Step 4** — 스펙의 "구현 중 확인" 항목(탭 위치, gateway 경로, ID 형식, 감지 방식)의 결과가 스펙에 적혀 있는지 확인하고 `docs` 커밋. 이후 `superpowers:finishing-a-development-branch`.
