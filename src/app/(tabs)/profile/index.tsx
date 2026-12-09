@@ -1,77 +1,210 @@
-import { use } from 'react';
+import { use, useCallback, useState } from 'react';
 
-import { Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import Svg, { ClipPath, Defs, G, Polygon, Rect } from 'react-native-svg';
 
+import Constants from 'expo-constants';
+import { useFocusEffect } from 'expo-router';
+
+import PinSetupModal, { type PinSetupMode } from '@/domain/pin/components/PinSetupModal';
+import RoleBadge from '@/domain/users/components/RoleBadge';
+import UserAvatar from '@/shared/components/avatar/UserAvatar';
+import { SafeAreaView } from '@/shared/components/safe-area/SafeAreaView';
 import { AuthContext } from '@/shared/providers/auth/AuthProvider';
 import { ThemeContext, ThemePreference } from '@/shared/providers/theme/ThemeProvider';
+import { useStore } from '@/shared/store/rootStore';
 
 import cx from 'classnames';
+import { useTranslation } from 'react-i18next';
 
-const THEME_OPTIONS: { key: string; label: string }[] = [
-  {
-    key: 'light',
-    label: '밝은 모드',
-  },
-  {
-    key: 'dark',
-    label: '어두운 모드',
-  },
-  {
-    key: 'system',
-    label: '시스템 설정과 같이',
-  },
+const THEME_OPTIONS: { key: ThemePreference; label: string }[] = [
+  { key: 'system', label: 'profile.themeSystem' },
+  { key: 'light', label: 'profile.themeLight' },
+  { key: 'dark', label: 'profile.themeDark' },
 ];
+
+// 미리보기는 그 테마의 색으로 고정한다(앱이 어느 테마든 같은 그림). 값은 Astryx body / accent.
+const LIGHT = { body: '#f1f1f1', ink: '#000000', bar: '#1b1b1b' };
+const DARK = { body: '#1b1b1b', ink: '#ffffff', bar: '#f1f1f1' };
+
+/** 테마를 작은 화면 그림으로 보여 준다. system 은 대각선으로 반씩. */
+const ThemePreview = ({ theme }: Readonly<{ theme: ThemePreference }>) => {
+  const base = theme === 'dark' ? DARK : LIGHT;
+
+  return (
+    <Svg width="100%" height="100%" viewBox="0 0 74 48" preserveAspectRatio="none">
+      <Rect width={74} height={48} fill={base.body} />
+      <Rect x={8} y={8} width={26} height={5} rx={2.5} fill={base.ink} opacity={0.5} />
+      <Rect x={8} y={26} width={58} height={14} rx={4} fill={base.bar} opacity={0.35} />
+      {theme === 'system' && (
+        <>
+          <Defs>
+            <ClipPath id="half">
+              <Polygon points="74,0 74,48 0,48" />
+            </ClipPath>
+          </Defs>
+          <G clipPath="url(#half)">
+            <Rect width={74} height={48} fill={DARK.body} />
+            <Rect x={8} y={26} width={58} height={14} rx={4} fill={DARK.bar} opacity={0.35} />
+          </G>
+        </>
+      )}
+    </Svg>
+  );
+};
 
 export default function Info() {
   // context
   const { theme, onUpdateTheme } = use(ThemeContext);
-  const { onLogout } = use(AuthContext);
+  const { userinfo, onLogout } = use(AuthContext);
+
+  // state
+  const [pinMode, setPinMode] = useState<PinSetupMode>();
+
+  // store
+  const pin = useStore((store) => store.pin);
+  const setFacesUnlocked = useStore((store) => store.setFacesUnlocked);
+
+  // hooks
+  const { t } = useTranslation();
+  const { width } = useWindowDimensions();
+
+  // 다른 탭으로 나오면 얼굴 등록 탭을 다시 잠근다
+  useFocusEffect(
+    useCallback(() => {
+      setFacesUnlocked(false);
+    }, []),
+  );
+
+  const wide = width >= 768;
 
   return (
-    <View className="bg-body dark:bg-body-dark flex size-full items-center justify-center gap-10">
-      <Text className="text-content dark:text-content-dark">My Info</Text>
-
-      <View className="w-full flex-col">
-        {THEME_OPTIONS.map((option, index) => (
-          <View key={option.key}>
-            <TouchableOpacity
-              className={cx(`flex flex-row items-center gap-3 px-4 py-4`, {
-                'bg-accent dark:bg-accent-dark': theme === option.key,
-              })}
-              onPress={() => onUpdateTheme(option.key as ThemePreference)}
-            >
-              {/* label */}
-              <Text
-                className={cx('flex-1 text-[15px] font-semibold', {
-                  'text-on-accent dark:text-on-accent-dark': theme === option.key,
-                  'text-content dark:text-content-dark': theme !== option.key,
-                })}
-              >
-                {option.label}
-              </Text>
-
-              {/* checkmark */}
-              {theme === option.key && (
-                <Text
-                  className={cx({
-                    'text-on-accent dark:text-on-accent-dark': theme === option.key,
-                  })}
-                >
-                  체크
-                </Text>
-              )}
-            </TouchableOpacity>
-
-            {index < THEME_OPTIONS.length - 1 && <View className="ml-[60px]" />}
+    <SafeAreaView className="bg-body dark:bg-body-dark flex size-full" edges={['top', 'left', 'right']}>
+      <ScrollView
+        contentContainerClassName={cx('gap-4 px-4 pt-4 pb-28', { 'grow flex-row px-8': wide })}
+        alwaysBounceVertical={false}
+      >
+        <View
+          className={cx('bg-surface dark:bg-surface-dark rounded-container items-center justify-center gap-2 p-6', {
+            'flex-[0.8]': wide,
+          })}
+        >
+          <UserAvatar userUniqueId={userinfo?.sub} name={userinfo?.name} size={72} />
+          <Text className="text-content dark:text-content-dark text-2xl font-semibold" numberOfLines={1}>
+            {userinfo?.name}
+          </Text>
+          <Text className="text-content-secondary dark:text-content-secondary-dark text-base" numberOfLines={1}>
+            {userinfo?.userId}
+          </Text>
+          {!!userinfo?.email && (
+            <Text className="text-content-secondary dark:text-content-secondary-dark text-sm" numberOfLines={1}>
+              {userinfo.email}
+            </Text>
+          )}
+          <View>
+            <RoleBadge role={userinfo?.role} />
           </View>
-        ))}
-      </View>
+          <TouchableOpacity
+            className="border-error dark:border-error-dark rounded-element mt-3 min-h-11 items-center justify-center border px-6"
+            accessibilityRole="button"
+            onPress={onLogout}
+          >
+            <Text className="text-error-text dark:text-error-text-dark text-base font-semibold">
+              {t('common.logout')}
+            </Text>
+          </TouchableOpacity>
+        </View>
 
-      <View className="w-full flex-col">
-        <TouchableOpacity className="flex flex-row items-center gap-3 px-4 py-4" onPress={onLogout}>
-          <Text className="text-content dark:text-content-dark">로그아웃</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
+        <View className={cx('gap-4', { 'flex-[1.2]': wide })}>
+          <View className="bg-surface dark:bg-surface-dark rounded-container gap-3 p-5">
+            <Text className="text-content-secondary dark:text-content-secondary-dark text-sm font-medium">
+              {t('profile.theme')}
+            </Text>
+            <View className="flex-row justify-center gap-3" accessibilityRole="radiogroup">
+              {THEME_OPTIONS.map((option) => {
+                const selected = theme === option.key;
+
+                return (
+                  <TouchableOpacity
+                    key={option.key}
+                    className={cx('will-change-variable max-w-32 flex-1 items-center gap-2', {
+                      '-translate-y-0.5': selected,
+                    })}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected }}
+                    accessibilityLabel={t(option.label)}
+                    activeOpacity={0.8}
+                    onPress={() => onUpdateTheme(option.key)}
+                  >
+                    <View
+                      className={cx('rounded-element aspect-[74/48] max-h-20 w-full overflow-hidden border-2', {
+                        'border-accent dark:border-accent-dark': selected,
+                        'border-divider dark:border-divider-dark': !selected,
+                      })}
+                    >
+                      <ThemePreview theme={option.key} />
+                    </View>
+                    <Text
+                      className={cx('text-sm', {
+                        'text-content dark:text-content-dark font-semibold': selected,
+                        'text-content-secondary dark:text-content-secondary-dark font-medium': !selected,
+                      })}
+                    >
+                      {t(option.label)}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+
+          <View className="bg-surface dark:bg-surface-dark rounded-container flex-row flex-wrap items-center justify-between gap-3 p-5">
+            <View className="flex-1">
+              <Text className="text-content dark:text-content-dark text-base font-semibold">{t('pin.setting')}</Text>
+              <Text className="text-content-secondary dark:text-content-secondary-dark text-sm">
+                {pin ? t('pin.settingOn', { count: pin.length }) : t('pin.settingOff')}
+              </Text>
+            </View>
+            {pin ? (
+              <View className="flex-row gap-2">
+                <TouchableOpacity
+                  className="border-divider dark:border-divider-dark rounded-element min-h-11 justify-center border px-4"
+                  accessibilityRole="button"
+                  onPress={() => setPinMode('change')}
+                >
+                  <Text className="text-content dark:text-content-dark text-base font-semibold">{t('pin.change')}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  className="border-error dark:border-error-dark rounded-element min-h-11 justify-center border px-4"
+                  accessibilityRole="button"
+                  onPress={() => setPinMode('remove')}
+                >
+                  <Text className="text-error-text dark:text-error-text-dark text-base font-semibold">
+                    {t('pin.remove')}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <TouchableOpacity
+                className="bg-accent dark:bg-accent-dark rounded-element min-h-11 justify-center px-5"
+                accessibilityRole="button"
+                onPress={() => setPinMode('set')}
+              >
+                <Text className="text-on-accent dark:text-on-accent-dark text-base font-semibold">{t('pin.set')}</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+
+          <View className="bg-surface dark:bg-surface-dark rounded-container flex-row items-center justify-between p-5">
+            <Text className="text-content dark:text-content-dark text-base">{t('profile.version')}</Text>
+            <Text className="text-content-secondary dark:text-content-secondary-dark text-base">
+              {Constants.expoConfig?.version}
+            </Text>
+          </View>
+        </View>
+      </ScrollView>
+
+      {pinMode && <PinSetupModal mode={pinMode} onClose={() => setPinMode(undefined)} />}
+    </SafeAreaView>
   );
 }

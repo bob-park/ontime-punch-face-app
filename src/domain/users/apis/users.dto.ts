@@ -14,4 +14,19 @@ interface UserDetail {
   email?: string;
 }
 
-export type { UserDetail, UserRoleDetail };
+interface UserSummary {
+  id: string;
+  userId: string;
+  username: string;
+  email?: string;
+  position?: { name: string };
+  groups: { group: { name: string } }[];
+}
+
+export type { UserDetail, UserRoleDetail, UserSummary };
+
+export interface Role {
+  id: number;
+  type: string;
+  description?: string;
+}

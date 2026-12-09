@@ -1,0 +1,321 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>OnTime Punch Face — 시계 시안</title>
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Fredoka:wght@500;600&family=Nunito:wght@700;800&display=swap"
+/>
+<style>
+  body {
+    font-family:
+      Figtree,
+      -apple-system,
+      system-ui,
+      sans-serif;
+    background: #1c1c1e;
+    color: #eee;
+    padding: 24px;
+  }
+  p.sub {
+    color: #aaa;
+    font-size: 14px;
+    max-width: 900px;
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(620px, 1fr));
+    gap: 16px;
+  }
+  .card {
+    background: #2c2c2e;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .card .body {
+    padding: 12px 16px;
+  }
+  .card h3 {
+    margin: 0 0 4px;
+    font-size: 16px;
+  }
+  .card .body p {
+    color: #aaa;
+    font-size: 14px;
+    margin: 0;
+  }
+  .pair {
+    display: flex;
+  }
+  .col {
+    flex: 1;
+    padding: 16px;
+    box-sizing: border-box;
+    background: var(--body);
+  }
+  .col * {
+    box-sizing: border-box;
+  }
+  .l {
+    --body: #f1f1f1;
+    --surface: #fff;
+    --accent: #1b1b1b;
+    --on: #fff;
+    --text: #000;
+    --sec: #474747;
+    --mut: #919191;
+    --neutral: #0000000f;
+    --ok: #198100;
+    --okm: #bce0bb;
+    --okt: #2f7d33;
+    --wm: #fae19e;
+    --wt: #836700;
+    --im: #b9d7ff;
+    --it: #0067ce;
+  }
+  .d {
+    --body: #1b1b1b;
+    --surface: #262626;
+    --accent: #f1f1f1;
+    --on: #111;
+    --text: #fff;
+    --sec: #9e9e9e;
+    --mut: #6a6a6a;
+    --neutral: #ffffff1a;
+    --ok: #64af4c;
+    --okm: #90ca903d;
+    --okt: #90ca90;
+    --wm: #e2b6233d;
+    --wt: #eec448;
+    --im: #88bcff3d;
+    --it: #a1caff;
+  }
+  .clk {
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 16px;
+    height: 300px;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+  }
+  .date {
+    font-size: 15px;
+    color: var(--sec);
+    font-weight: 500;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    align-self: flex-start;
+  }
+  svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .num {
+    font-family: Fredoka, Figtree, sans-serif;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  /* A */
+  .a .time {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 92px;
+    line-height: 1;
+  }
+  .a .colon {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin: 0 6px;
+  }
+  .a .colon i {
+    width: 14px;
+    height: 14px;
+    border-radius: 999px;
+    background: var(--text);
+    animation: blink 1s steps(1) infinite;
+  }
+  .a .sec {
+    font-size: 30px;
+    color: var(--mut);
+    align-self: flex-end;
+    margin: 0 0 10px 8px;
+  }
+  @keyframes blink {
+    50% {
+      opacity: 0.25;
+    }
+  }
+  /* B */
+  .b .tiles {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .b .tile {
+    width: 68px;
+    height: 96px;
+    border-radius: 16px;
+    background: var(--body);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 68px;
+  }
+  .b .tile.s {
+    width: 40px;
+    height: 54px;
+    border-radius: 12px;
+    font-size: 32px;
+    color: var(--sec);
+    align-self: flex-end;
+  }
+  .b .dots {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .b .dots i {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    background: var(--mut);
+  }
+  /* C */
+  .c {
+    flex-direction: row !important;
+    align-items: center;
+    gap: 22px !important;
+  }
+  .c .ring {
+    position: relative;
+    width: 150px;
+    height: 150px;
+    flex: none;
+  }
+  .c .ring svg {
+    width: 150px;
+    height: 150px;
+    transform: rotate(-90deg);
+  }
+  .c .face {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .c .time {
+    font-size: 76px;
+    line-height: 1;
+  }
+  /* D */
+  .dd .time {
+    font-size: 96px;
+    line-height: 1;
+    letter-spacing: -1px;
+  }
+  .dd .bar {
+    display: flex;
+    gap: 3px;
+  }
+  .dd .bar i {
+    flex: 1;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--neutral);
+  }
+  .dd .bar i.on {
+    background: var(--accent);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .a .colon i {
+      animation: none;
+    }
+  }
+</style>
+
+<h2>출퇴근 화면 시계 시안</h2>
+<p class="sub">
+  지금 시각으로 실제로 움직입니다. 각 시안 왼쪽 light, 오른쪽 dark. 숫자에만 둥근 글꼴(Fredoka)을 쓰고 나머지
+  글자·색·모서리는 Astryx 그대로입니다(무채색 강조, 16/12px 모서리, 상태 색은 칩에만). Astryx 는 원래 Figtree 한 가지만
+  쓰므로 숫자 글꼴은 이 화면만의 예외입니다.
+</p>
+
+<div class="cards" id="cards"></div>
+
+<script>
+  const variants = [
+    {
+      key: 'A',
+      title: 'A · 둥근 숫자 + 깜빡이는 점',
+      desc: '큰 둥근 숫자에 콜론을 동그란 점 두 개로 바꿔 1초마다 깜빡입니다. 위에 오전/오후 칩. 가장 단순합니다.',
+      html: (t) =>
+        `<div class="clk a"><span class="chip" style="background:var(--neutral);color:var(--sec)">${t.ampm}</span><div class="time num">${t.h12}<span class="colon"><i></i><i></i></span>${t.mm}<span class="sec">${t.ss}</span></div><div class="date">${t.date}</div></div>`,
+    },
+    {
+      key: 'B',
+      title: 'B · 숫자 타일',
+      desc: '숫자 하나하나를 둥근 타일에 담습니다. 탁상시계 같은 귀여운 느낌이고, 초는 작은 타일로 옆에 붙습니다.',
+      html: (t) =>
+        `<div class="clk b"><div class="date">${t.date}</div><div class="tiles num">${[...t.hh].map((c) => `<span class="tile">${c}</span>`).join('')}<span class="dots"><i></i><i></i></span>${[...t.mm].map((c) => `<span class="tile">${c}</span>`).join('')}${[...t.ss].map((c) => `<span class="tile s">${c}</span>`).join('')}</div></div>`,
+    },
+    {
+      key: 'C',
+      title: 'C · 웃는 얼굴 + 초 고리',
+      desc: '앱 아이콘의 웃는 얼굴 둘레로 초가 고리처럼 차오릅니다. 얼굴은 1분마다 한 번 눈을 깜빡입니다. 가장 캐릭터가 강합니다.',
+      html: (t) =>
+        `<div class="clk c"><div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" stroke="var(--neutral)" stroke-width="7"/><circle cx="50" cy="50" r="44" stroke="var(--ok)" stroke-width="7" stroke-dasharray="${(t.s / 60) * 276.5} 276.5"/></svg><div class="face"><svg width="78" height="78" viewBox="0 0 100 100" stroke-width="7" style="color:var(--text)"><path d="M36 ${t.s % 60 === 0 ? 44 : 38}v${t.s % 60 === 0 ? 0.1 : 9}M64 ${t.s % 60 === 0 ? 44 : 38}v${t.s % 60 === 0 ? 0.1 : 9}M32 60c10 10 26 10 36 0"/></svg></div></div><div><div class="date">${t.date}</div><div class="time num">${t.hh}:${t.mm}</div><span class="chip" style="background:var(--okm);color:var(--okt);margin-top:8px">${t.greet}</span></div></div>`,
+    },
+    {
+      key: 'D',
+      title: 'D · 인사말 + 초 막대',
+      desc: '시간대에 따라 인사말 칩(아침·오후·저녁)이 바뀌고, 아래 막대 12칸이 5초마다 한 칸씩 찹니다. 숫자는 가장 큽니다.',
+      html: (t) =>
+        `<div class="clk dd"><span class="chip" style="background:var(--wm);color:var(--wt)"><svg width="16" height="16" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500 19 19M19 5l-1.500 1.500M6.500 17.500 5 19"/></svg>${t.greet}</span><div class="time num">${t.hh}:${t.mm}</div><div class="bar">${Array.from({ length: 12 }, (_, i) => `<i class="${i < Math.ceil((t.s + 1) / 5) ? 'on' : ''}"></i>`).join('')}</div><div class="date">${t.date}</div></div>`,
+    },
+  ];
+  const pad = (n) => String(n).padStart(2, '0');
+  function now() {
+    const d = new Date(),
+      h = d.getHours();
+    return {
+      hh: pad(h),
+      h12: pad(h % 12 || 12),
+      mm: pad(d.getMinutes()),
+      ss: pad(d.getSeconds()),
+      s: d.getSeconds(),
+      ampm: h < 12 ? '오전' : '오후',
+      greet: h < 12 ? '좋은 아침이에요' : h < 18 ? '좋은 오후예요' : '수고하셨어요',
+      date: d.toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' }),
+    };
+  }
+  const root = document.getElementById('cards');
+  root.innerHTML = variants
+    .map(
+      (v) =>
+        `<div class="card"><div class="pair"><div class="col l" data-v="${v.key}"></div><div class="col d" data-v="${v.key}"></div></div><div class="body"><h3>${v.title}</h3><p>${v.desc}</p></div></div>`,
+    )
+    .join('');
+  function tick() {
+    const t = now();
+    document.querySelectorAll('[data-v]').forEach((el) => {
+      el.innerHTML = variants.find((v) => v.key === el.dataset.v).html(t);
+    });
+  }
+  tick();
+  setInterval(tick, 1000);
+</script>

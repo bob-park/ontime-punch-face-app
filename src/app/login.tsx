@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState } from 'react';
 
-import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
+import { Text, TouchableOpacity, View } from 'react-native';
 
 import { exchangeCodeAsync, useAuthRequest } from 'expo-auth-session';
 import Constants from 'expo-constants';
@@ -8,13 +8,14 @@ import * as WebBrowser from 'expo-web-browser';
 
 import { MaterialIcons } from '@expo/vector-icons';
 
-import SplashLottie from '@/assets/lotties/splash-lottie.json';
+import LoadingRing from '@/shared/components/loading/LoadingRing';
+import AppLogo from '@/shared/components/logo/AppLogo';
 import { AuthContext, discovery, redirectUri } from '@/shared/providers/auth/AuthProvider';
 import delay from '@/utils/delay';
 
 import cx from 'classnames';
-import LottieView from 'lottie-react-native';
 import { useColorScheme } from 'nativewind';
+import { useTranslation } from 'react-i18next';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -22,12 +23,13 @@ const { clientId, clientSecret } = Constants.expoConfig?.extra?.auth ?? {};
 
 export default function LoginPage() {
   // context
-  const { onLoggedIn } = useContext(AuthContext);
+  const { onLoggedIn, sessionExpired } = useContext(AuthContext);
 
   // state
   const [isLoggingIn, setIsLoggingIn] = useState<boolean>(false);
 
   // hooks
+  const { t } = useTranslation();
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
 
@@ -35,7 +37,7 @@ export default function LoginPage() {
     {
       clientId,
       clientSecret,
-      scopes: ['openid', 'profile'],
+      scopes: ['openid', 'profile', 'users:read:summary'],
       redirectUri,
       responseType: 'code',
     },
@@ -74,13 +76,18 @@ export default function LoginPage() {
   return (
     <View className="bg-body dark:bg-body-dark flex size-full flex-col items-center justify-center gap-10 p-10">
       <View className="flex flex-col items-center justify-center">
-        <LottieView style={{ width: 150, height: 150 }} source={SplashLottie} autoPlay loop />
+        <AppLogo />
 
         <View className="">
-          <Text className="text-content dark:text-content-dark text-4xl font-semibold">Template Expo App</Text>
+          <Text className="text-content dark:text-content-dark text-4xl font-semibold">OnTime Punch Face</Text>
         </View>
       </View>
-      <View className="w-[80%]">
+      <View className="w-[80%] max-w-md gap-4">
+        {sessionExpired && (
+          <Text className="text-warning-text dark:text-warning-text-dark text-center text-base font-medium">
+            {t('login.sessionExpired')}
+          </Text>
+        )}
         <TouchableOpacity
           className={cx('rounded-element flex flex-row items-center justify-center gap-2 p-4', {
             'bg-accent dark:bg-accent-dark': !isLoggingIn,
@@ -94,7 +101,7 @@ export default function LoginPage() {
           }}
         >
           {isLoggingIn ? (
-            <ActivityIndicator size="small" color={isDark ? '#ffffff' : '#000000'} />
+            <LoadingRing size={24} />
           ) : (
             <MaterialIcons name="login" size={24} color={isDark ? '#111111' : '#ffffff'} />
           )}
@@ -104,7 +111,7 @@ export default function LoginPage() {
               'text-content dark:text-content-dark': isLoggingIn,
             })}
           >
-            {isLoggingIn ? '로그인 중' : '로그인'}
+            {isLoggingIn ? t('login.loading') : t('login.button')}
           </Text>
         </TouchableOpacity>
       </View>

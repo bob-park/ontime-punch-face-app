@@ -1,0 +1,163 @@
+import type { Box } from './faceBox.ts';
+
+export const UNREGISTERED = 'unregistered face';
+
+export type PunchKind = 'IN' | 'OUT';
+export interface Coords {
+  latitude: number;
+  longitude: number;
+}
+export interface RecognizedFace {
+  userUniqueId: string;
+  similarity?: number | null;
+  box: Box;
+}
+export interface AttendanceRecord {
+  id: string;
+  workingDate: string;
+  /** 출근하면 채워진다. 서버는 그날의 기록을 미리 만들어 두므로 기록이 있다고 출근한 것은 아니다. */
+  clockInTime?: string | null;
+  /** 퇴근하면 채워진다 */
+  clockOutTime?: string | null;
+}
+/** 출퇴근 응답에서 쓰는 값. leaveWorkAt = 퇴근 예상 시간, clockOutTime = 실제 퇴근 시간(퇴근 응답에만 있다). */
+export interface PunchTimes {
+  leaveWorkAt?: string;
+  clockOutTime?: string;
+}
+export type PunchOutcome =
+  | ({ face: RecognizedFace; status: 'recorded' } & PunchTimes)
+  | { face: RecognizedFace; status: 'unregistered' }
+  | { face: RecognizedFace; status: 'failed'; reason: string };
+export interface PunchApi {
+  clockIn(req: { userUniqueId: string; workType: 'OFFICE' } & Coords): Promise<PunchTimes | void>;
+  clockOut(req: { userUniqueId: string; attendanceRecordId: string } & Coords): Promise<PunchTimes | void>;
+  getRecords(req: { userUniqueId: string; startDate: string; endDate: string }): Promise<AttendanceRecord[]>;
+}
+
+export const NO_CLOCK_IN_TODAY = 'NO_CLOCK_IN_TODAY';
+export const ALREADY_CLOCKED_OUT = 'ALREADY_CLOCKED_OUT';
+export const ALREADY_CLOCKED_IN = 'ALREADY_CLOCKED_IN';
+
+/** 오늘 출근이 찍힌 기록 중 마지막 것 */
+export function pickTodayRecord(records: AttendanceRecord[], today: string): AttendanceRecord | undefined {
+  return records.findLast((record) => record.workingDate === today && !!record.clockInTime);
+}
+
+export function pickTodayRecordId(records: AttendanceRecord[], today: string): string | undefined {
+  return pickTodayRecord(records, today)?.id;
+}
+
+export function errorReason(error: unknown): string {
+  const e = error as { detail?: unknown; message?: unknown } | undefined;
+
+  if (typeof e?.detail === 'string' && e.detail) return e.detail;
+  if (typeof e?.message === 'string' && e.message) return e.message;
+
+  return 'UNKNOWN';
+}
+
+/** faces 와 같은 순서로 결과를 돌려준다. 한 사람의 실패가 다른 사람을 막지 않으며 reject 하지 않는다. */
+export function recordPunches(
+  kind: PunchKind,
+  faces: RecognizedFace[],
+  coords: Coords,
+  today: string,
+  api: PunchApi,
+): Promise<PunchOutcome[]> {
+  return Promise.all(
+    faces.map(async (face): Promise<PunchOutcome> => {
+      const { userUniqueId } = face;
+
+      if (userUniqueId === UNREGISTERED) {
+        return { face, status: 'unregistered' };
+      }
+
+      try {
+        let times: PunchTimes | void;
+
+        // 출근·퇴근 모두 오늘 기록을 먼저 본다
+        const records = await api.getRecords({ userUniqueId, startDate: today, endDate: today });
+        const record = pickTodayRecord(records, today);
+
+        if (kind === 'IN') {
+          // 이미 출근한 기록에 다시 출근을 보내지 않는다
+          if (record) {
+            return { face, status: 'failed', reason: ALREADY_CLOCKED_IN };
+          }
+
+          times = await api.clockIn({ userUniqueId, workType: 'OFFICE', ...coords });
+        } else {
+          if (!record) {
+            return { face, status: 'failed', reason: NO_CLOCK_IN_TODAY };
+          }
+
+          // 이미 퇴근한 기록에 다시 퇴근을 보내지 않는다
+          if (record.clockOutTime) {
+            return { face, status: 'failed', reason: ALREADY_CLOCKED_OUT };
+          }
+
+          const attendanceRecordId = record.id;
+
+          times = await api.clockOut({ userUniqueId, attendanceRecordId, ...coords });
+        }
+
+        return {
+          face,
+          status: 'recorded',
+          ...(times?.leaveWorkAt && { leaveWorkAt: times.leaveWorkAt }),
+          // 출근 응답의 퇴근 시각(다시 출근한 경우 등)은 담지 않는다. 조기 퇴근 판정은 퇴근에만 쓴다
+          ...(kind === 'OUT' && times?.clockOutTime && { clockOutTime: times.clockOutTime }),
+        };
+      } catch (error) {
+        return { face, status: 'failed', reason: errorReason(error) };
+      }
+    }),
+  );
+}
+
+/** 서버 시각 문자열을 ms 로. 초 아래를 3자리로 잘라 마이크로초가 붙은 값도 어느 JS 엔진에서나 읽히게 한다. */
+function toMillis(value: string): number {
+  return new Date(value.replace(/(\.\d{3})\d+/, '$1')).getTime();
+}
+
+/** 실제 퇴근 시간이 퇴근 예상 시간보다 몇 분 이른지(내림). 이르지 않거나 값이 없거나 읽을 수 없으면 0. */
+export function earlyLeaveMinutes(outcome: PunchOutcome): number {
+  if (outcome.status !== 'recorded' || !outcome.leaveWorkAt || !outcome.clockOutTime) {
+    return 0;
+  }
+
+  const early = toMillis(outcome.leaveWorkAt) - toMillis(outcome.clockOutTime);
+
+  // 내림: 1분이 안 되는 차이(예상 시각 직전에 찍은 경우)는 조기 퇴근으로 보지 않는다
+  return early > 0 ? Math.floor(early / 60_000) : 0;
+}
+
+export function isEarlyLeave(outcome: PunchOutcome): boolean {
+  return earlyLeaveMinutes(outcome) > 0;
+}
+
+export function soundFor(outcomes: PunchOutcome[]): 'success' | 'warning' | 'failure' {
+  if (outcomes.some(isEarlyLeave)) return 'warning';
+
+  return outcomes.some((outcome) => outcome.status === 'recorded') ? 'success' : 'failure';
+}
+
+export type FailureMessageKey =
+  | 'result.noClockInToday'
+  | 'result.alreadyClockedIn'
+  | 'result.alreadyClockedOut'
+  | 'result.noAttendanceRecord'
+  | 'result.failed';
+
+/** 실패 사유에 맞는 안내 문구 키. 모르는 서버 문구는 undefined (화면이 서버 문구를 그대로 보여 준다). */
+export function failureMessageKey(reason: string): FailureMessageKey | undefined {
+  if (reason === NO_CLOCK_IN_TODAY) return 'result.noClockInToday';
+  if (reason === ALREADY_CLOCKED_IN) return 'result.alreadyClockedIn';
+  if (reason === ALREADY_CLOCKED_OUT) return 'result.alreadyClockedOut';
+  // 서버에 그날의 근태 기록이 만들어지지 않은 사용자 (출근 요청이 404 로 거절된다)
+  if (reason.includes('No exist attendance record')) return 'result.noAttendanceRecord';
+  if (reason === 'UNKNOWN') return 'result.failed';
+
+  return undefined;
+}

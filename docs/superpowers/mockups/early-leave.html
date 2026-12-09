@@ -1,0 +1,318 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>OnTime Punch Face — 퇴근 예상 시간 · 조기 퇴근 경고 시안</title>
+<style>
+  body {
+    font-family: -apple-system, system-ui, sans-serif;
+    background: #1c1c1e;
+    color: #eee;
+    padding: 24px;
+  }
+  p.sub {
+    color: #aaa;
+    font-size: 14px;
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+    gap: 16px;
+  }
+  .card {
+    background: #2c2c2e;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .card h3 {
+    margin: 0 0 4px;
+    font-size: 16px;
+  }
+  .card .body {
+    padding: 12px 16px;
+  }
+  .card .body p {
+    color: #aaa;
+    font-size: 14px;
+    margin: 0;
+  }
+  .screen {
+    background: #f1f1f1;
+    color: #000;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    position: relative;
+    min-height: 250px;
+  }
+  .cap {
+    font-size: 11px;
+    color: #6a6a6a;
+    font-weight: 600;
+    margin-top: 4px;
+  }
+  .row {
+    background: #fff;
+    border-radius: 16px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .av {
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    background: #d4d4d4;
+    flex: none;
+  }
+  .nm {
+    font-size: 17px;
+    font-weight: 600;
+  }
+  .msg {
+    font-size: 14px;
+    color: #474747;
+    margin-top: 2px;
+  }
+  .stamp {
+    border: 3px solid #198100;
+    color: #198100;
+    border-radius: 12px;
+    padding: 3px 10px;
+    font-weight: 700;
+    font-size: 17px;
+    transform: rotate(-12deg);
+    flex: none;
+  }
+  .stamp.w {
+    border-color: #b98900;
+    color: #836700;
+  }
+  .warn {
+    color: #836700;
+    font-weight: 600;
+  }
+  .chip {
+    background: #f1f1f1;
+    border-radius: 8px;
+    padding: 3px 9px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #474747;
+    white-space: nowrap;
+  }
+  .chip.w {
+    background: #fae19e;
+    color: #836700;
+  }
+  svg.ic {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vertical-align: -3px;
+  }
+  .rowA {
+    background: #fae19e;
+    animation: shake 2.4s ease-in-out infinite;
+  }
+  @keyframes shake {
+    0%,
+    30%,
+    100% {
+      transform: translateX(0);
+    }
+    5% {
+      transform: translateX(-8px);
+    }
+    10% {
+      transform: translateX(8px);
+    }
+    15% {
+      transform: translateX(-6px);
+    }
+    20% {
+      transform: translateX(6px);
+    }
+    25% {
+      transform: translateX(-3px);
+    }
+  }
+  .rowB {
+    outline: 3px solid #ffce2f;
+    animation: pulse 2.4s ease-out infinite;
+  }
+  @keyframes pulse {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 #ffce2fcc;
+    }
+    25% {
+      box-shadow: 0 0 0 12px #ffce2f00;
+    }
+    26% {
+      box-shadow: 0 0 0 0 #ffce2fcc;
+    }
+    50% {
+      box-shadow: 0 0 0 12px #ffce2f00;
+    }
+  }
+  .banner {
+    background: #fae19e;
+    color: #836700;
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-weight: 600;
+    font-size: 15px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .flash {
+    position: absolute;
+    inset: 0;
+    border: 8px solid #ffce2f;
+    pointer-events: none;
+    animation: flash 2.4s ease-out infinite;
+  }
+  @keyframes flash {
+    0%,
+    12%,
+    24% {
+      opacity: 1;
+    }
+    6%,
+    18%,
+    36%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rowA,
+    .rowB,
+    .flash {
+      animation: none;
+    }
+  }
+</style>
+<svg width="0" height="0" style="position: absolute">
+  <symbol id="warn" viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3zM12 10v5M12 17.500v.5" /></symbol>
+  <symbol id="clock" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7v5l3.500 2" />
+  </symbol>
+</svg>
+
+<h2>퇴근 예상 시간 표시 · 조기 퇴근 경고</h2>
+<p class="sub">
+  결과 화면의 카드입니다. 각 시안의 위 카드는 출근(퇴근 예상 시간 표시), 아래는 예상보다 일찍 퇴근한 경우입니다. 효과는
+  반복 재생 중이며 실제로는 한 번만 납니다. 경고음(낮아지는 두 음 × 2)은 세 시안 공통입니다.
+</p>
+
+<div class="cards">
+  <div class="card">
+    <div class="screen">
+      <div class="cap">출근</div>
+      <div class="row">
+        <div class="av"></div>
+        <div style="flex: 1">
+          <div class="nm">박현우</div>
+          <div class="msg">08:51 출근 · 퇴근 예상 18:00</div>
+        </div>
+        <div class="stamp">출근</div>
+      </div>
+      <div class="cap">퇴근 — 예상보다 이름</div>
+      <div class="row rowA">
+        <div class="av"></div>
+        <div style="flex: 1">
+          <div class="nm">박현우</div>
+          <div class="msg warn">
+            <svg class="ic"><use href="#warn" /></svg> 17:20 퇴근 · 예상 18:00 보다 40분 이릅니다
+          </div>
+        </div>
+        <div class="stamp w">조기 퇴근</div>
+      </div>
+    </div>
+    <div class="body">
+      <h3>A · 한 줄 + 카드 흔들림</h3>
+      <p>
+        시간은 기존 안내 줄에 이어 씁니다. 조기 퇴근 카드는 노란 바탕 + 경고 아이콘 + "조기 퇴근" 도장, 카드가 좌우로 한
+        번 흔들립니다.
+      </p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="screen">
+      <div class="cap">출근</div>
+      <div class="row">
+        <div class="av"></div>
+        <div style="flex: 1">
+          <div class="nm">박현우</div>
+          <div class="msg">08:51 출근</div>
+        </div>
+        <span class="chip"
+          ><svg class="ic"><use href="#clock" /></svg> 퇴근 예상 18:00</span
+        >
+        <div class="stamp">출근</div>
+      </div>
+      <div class="cap">퇴근 — 예상보다 이름</div>
+      <div class="row rowB">
+        <div class="av"></div>
+        <div style="flex: 1">
+          <div class="nm">박현우</div>
+          <div class="msg">17:20 퇴근</div>
+        </div>
+        <span class="chip w"
+          ><svg class="ic"><use href="#warn" /></svg> 예상 18:00 · 40분 일찍</span
+        >
+        <div class="stamp w">퇴근</div>
+      </div>
+    </div>
+    <div class="body">
+      <h3>B · 시간 칩 + 테두리 깜빡임</h3>
+      <p>
+        시간을 오른쪽 칩으로 따로 보여 줍니다. 조기 퇴근은 칩이 노랗게 바뀌고 카드 테두리가 두 번 퍼집니다. 카드 바탕은
+        흰색 그대로.
+      </p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="screen">
+      <div class="flash"></div>
+      <div class="banner">
+        <svg class="ic"><use href="#warn" /></svg> 1명이 퇴근 예상 시간보다 일찍 퇴근했습니다
+      </div>
+      <div class="cap">출근 (경고 없음일 때)</div>
+      <div class="row">
+        <div class="av"></div>
+        <div style="flex: 1">
+          <div class="nm">박현우</div>
+          <div class="msg">08:51 출근 · 퇴근 예상 18:00</div>
+        </div>
+        <div class="stamp">출근</div>
+      </div>
+      <div class="cap">퇴근 — 예상보다 이름</div>
+      <div class="row">
+        <div class="av"></div>
+        <div style="flex: 1">
+          <div class="nm">박현우</div>
+          <div class="msg warn">17:20 퇴근 · 예상 18:00</div>
+        </div>
+        <div class="stamp w">조기 퇴근</div>
+      </div>
+    </div>
+    <div class="body">
+      <h3>C · 화면 전체 경고</h3>
+      <p>
+        화면 가장자리가 노랗게 두 번 번쩍이고 위에 경고 띠가 뜹니다. 멀리서도 보이지만 가장 눈에 띕니다. 카드는 도장과
+        글자색만 바뀝니다.
+      </p>
+    </div>
+  </div>
+</div>

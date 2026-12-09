@@ -64,6 +64,9 @@ for status. Screens sit on a light-gray body (`#f1f1f1`) and content lives on wh
 | warning | `#ffce2f`             | `#111111`             | `#fae19e` / `#e2b6233D` | `#836700` / `#eec448`   |
 | error   | `#c9303a` / `#ff705d` | `#ffffff` / `#111111` | `#ffc4be` / `#ff98903D` | `#c0262c` / `#ffaea7`   |
 
+> 이 앱의 light 상태 글자색은 위 표보다 어둡다(`src/app/global.css`): info `#0058b0`, success `#1f6a24`,
+> warning `#765c00`, error `#a81c23`. 원래 값은 `-muted` 배경 위에서 3.5~4.2:1 이라 본문 글자 기준 4.5:1 에 못 미친다.
+
 ## 3. Typography Rules
 
 ### Font Families

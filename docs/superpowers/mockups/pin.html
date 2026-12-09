@@ -1,0 +1,270 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>OnTime Punch Face — PIN 시안</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&display=swap" />
+<style>
+  body {
+    font-family:
+      Figtree,
+      -apple-system,
+      system-ui,
+      sans-serif;
+    background: #1c1c1e;
+    color: #eee;
+    padding: 24px;
+  }
+  p.sub {
+    color: #aaa;
+    font-size: 14px;
+    max-width: 920px;
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(560px, 1fr));
+    gap: 16px;
+  }
+  .card {
+    background: #2c2c2e;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .card .body {
+    padding: 12px 16px;
+  }
+  .card h3 {
+    margin: 0 0 4px;
+    font-size: 16px;
+  }
+  .card .body p {
+    color: #aaa;
+    font-size: 14px;
+    margin: 0;
+  }
+  .ipad {
+    background: #f1f1f1;
+    color: #000;
+    height: 400px;
+    position: relative;
+    display: flex;
+  }
+  .ipad * {
+    box-sizing: border-box;
+  }
+  .t1 {
+    font-size: 20px;
+    font-weight: 600;
+  }
+  .t2 {
+    font-size: 13px;
+    color: #474747;
+  }
+  .lock {
+    width: 48px;
+    height: 48px;
+    border-radius: 999px;
+    background: #0000000f;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .dots {
+    display: flex;
+    gap: 12px;
+  }
+  .dots i {
+    width: 14px;
+    height: 14px;
+    border-radius: 999px;
+    border: 2px solid #848484;
+  }
+  .dots i.on {
+    background: #1b1b1b;
+    border-color: #1b1b1b;
+  }
+  .pad {
+    display: grid;
+    grid-template-columns: repeat(3, 64px);
+    gap: 10px;
+  }
+  .pad b {
+    height: 52px;
+    border-radius: 12px;
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    font-weight: 600;
+  }
+  .pad b.g {
+    background: transparent;
+    font-size: 13px;
+    font-weight: 500;
+    color: #474747;
+  }
+  .ctr {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+  .tabbar {
+    position: absolute;
+    left: 50%;
+    bottom: 10px;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 4px;
+    padding: 5px;
+    background: #ffffffd9;
+    border-radius: 999px;
+    box-shadow: 0 6px 24px #0000001f;
+    font-size: 10px;
+  }
+  .tabbar span {
+    width: 74px;
+    padding: 7px 0;
+    border-radius: 999px;
+    text-align: center;
+    color: #6a6a6a;
+  }
+  .tabbar .on {
+    background: #0000000f;
+    color: #1b1b1b;
+    font-weight: 600;
+  }
+  .surface {
+    background: #fff;
+    border-radius: 16px;
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    font-size: 14px;
+  }
+  .gbtn {
+    border: 1px solid #d4d4d4;
+    border-radius: 12px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    background: #fff;
+  }
+  .ebtn {
+    border: 1px solid #c9303a;
+    color: #c0262c;
+    border-radius: 12px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .pbtn {
+    background: #1b1b1b;
+    color: #fff;
+    border-radius: 12px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .seg {
+    display: flex;
+    background: #e9e9e9;
+    border-radius: 10px;
+    padding: 3px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .seg span {
+    padding: 5px 14px;
+    border-radius: 8px;
+    color: #6a6a6a;
+  }
+  .seg .on {
+    background: #fff;
+    color: #000;
+  }
+</style>
+<svg width="0" height="0" style="position: absolute">
+  <symbol id="lock" viewBox="0 0 24 24">
+    <rect x="5" y="11" width="14" height="9" rx="2" />
+    <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+  </symbol>
+</svg>
+
+<h2>얼굴 등록 PIN 시안</h2>
+<p class="sub">
+  PIN 이 설정돼 있으면 얼굴 등록 탭을 열 때 아래 입력 화면이 먼저 나옵니다. 다른 탭으로 나갔다 돌아오면 다시 잠깁니다.
+  4자리 또는 6자리는 PIN 을 등록할 때 고릅니다. 설정(프로필)의 PIN 카드는 세 시안 공통이며 맨 아래에 있습니다.
+</p>
+
+<div class="cards" id="cards"></div>
+
+<h3 style="margin-top: 28px">프로필의 PIN 설정 카드 (공통)</h3>
+<div style="display: flex; gap: 16px; flex-wrap: wrap; color: #000">
+  <div style="background: #f1f1f1; padding: 16px; border-radius: 12px; width: 420px">
+    <div class="surface">
+      <div class="row">
+        <div>
+          <b>얼굴 등록 PIN</b>
+          <div class="t2">설정되지 않음 · 누구나 얼굴 등록 탭을 열 수 있습니다</div>
+        </div>
+        <span class="pbtn">등록</span>
+      </div>
+    </div>
+  </div>
+  <div style="background: #f1f1f1; padding: 16px; border-radius: 12px; width: 420px">
+    <div class="surface">
+      <div class="row">
+        <div>
+          <b>얼굴 등록 PIN</b>
+          <div class="t2">4자리 PIN 사용 중</div>
+        </div>
+        <div style="display: flex; gap: 8px"><span class="gbtn">변경</span><span class="ebtn">제거</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const lock = '<span class="lock"><svg width="24" height="24"><use href="#lock"/></svg></span>';
+  const dots = '<div class="dots"><i class="on"></i><i class="on"></i><i></i><i></i></div>';
+  const pad =
+    '<div class="pad">' +
+    [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<b>${n}</b>`).join('') +
+    '<b class="g"></b><b>0</b><b class="g">지우기</b></div>';
+  const tab = '<div class="tabbar"><span>출퇴근</span><span class="on">얼굴 등록</span><span>프로필</span></div>';
+  const variants = [
+    [
+      'A · 가운데 세로',
+      '자물쇠, 안내, 점, 숫자판을 가운데에 세로로. 폰에서도 같은 모양이라 가장 단순합니다.',
+      `<div class="ctr" style="padding-bottom:50px">${lock}<div class="t1">PIN 을 입력해 주세요</div>${dots}${pad}</div>${tab}`,
+    ],
+    [
+      'B · 좌우 분할',
+      '왼쪽에 안내와 점, 오른쪽에 숫자판. 가로로 넓은 태블릿에서 숫자판을 크게 쓸 수 있습니다. 좁은 화면에서는 A 처럼 세로로 바뀝니다.',
+      `<div class="ctr" style="align-items:flex-start;padding:0 0 50px 60px;gap:14px">${lock}<div class="t1">얼굴 등록은<br>PIN 이 필요합니다</div><div class="t2">관리자에게 문의해 주세요</div>${dots}</div><div class="ctr" style="padding-bottom:50px">${pad.replaceAll('64px', '76px')}</div>${tab}`,
+    ],
+    [
+      'C · 카드 안에',
+      '흰 카드 하나에 모두 담아 화면 가운데에 띄웁니다. 권한 없음 화면과 같은 모양입니다.',
+      `<div class="ctr" style="padding-bottom:50px"><div class="surface" style="padding:20px 28px;display:flex;flex-direction:column;align-items:center;gap:12px">${lock}<div class="t1">PIN 을 입력해 주세요</div>${dots}${pad.replaceAll('background: #fff', '').replaceAll('<b>', '<b style="background:#f1f1f1">')}</div></div>${tab}`,
+    ],
+  ];
+  document.getElementById('cards').innerHTML = variants
+    .map(
+      ([t, d, h]) =>
+        `<div class="card"><div class="ipad">${h}</div><div class="body"><h3>${t}</h3><p>${d}</p></div></div>`,
+    )
+    .join('');
+</script>

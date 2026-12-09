@@ -1,8 +1,136 @@
 {
   "tabs": {
-    "home": "Home",
-    "schedule": "Schedule",
-    "notification": "Notifications",
+    "home": "Punch",
+    "faces": "Faces",
     "profile": "Profile"
+  },
+  "login": {
+    "button": "Log in",
+    "loading": "Logging in",
+    "sessionExpired": "A manager needs to sign in again"
+  },
+  "camera": {
+    "requesting": "Checking camera permission",
+    "denied": "Camera access is required. Allow the camera in Settings.",
+    "unavailable": "No front camera is available",
+    "openSettings": "Open Settings"
+  },
+  "punch": {
+    "in": "Clock in",
+    "out": "Clock out"
+  },
+  "role": {
+    "ROLE_ADMIN": "Admin",
+    "ROLE_MANAGER": "Manager",
+    "ROLE_USER": "User"
+  },
+  "home": {
+    "location": "Current location",
+    "locationLoading": "Finding your location",
+    "locationUnknown": "Location unknown",
+    "locationRequired": "Location is required to record attendance. Allow location access in Settings.",
+    "account": "Signed in as",
+    "recent": "Recent",
+    "recentEmpty": "No records yet.\nClock in or out and it will show up here.",
+    "yesterday": "Yesterday",
+    "recentClear": "Clear all",
+    "recentClearTitle": "Clear all recent records?",
+    "recentClearMessage": "Only this list is cleared. Attendance records on the server are not changed."
+  },
+  "common": {
+    "cancel": "Cancel",
+    "retry": "Retry",
+    "logout": "Log out",
+    "logoutConfirmTitle": "Log out?",
+    "logoutConfirmMessage": "A manager will need to sign in again to use this app."
+  },
+  "capture": {
+    "guide": "Look at the screen",
+    "auto": "The photo is taken automatically when a face is in view",
+    "checking": "Checking",
+    "noFace": "No face found. Try again.",
+    "noLocation": "Location unavailable, so nothing was recorded.",
+    "error": "Couldn't record. Try again."
+  },
+  "result": {
+    "title": "{{kind}} recorded for {{count}}",
+    "titleNone": "No one was recorded",
+    "unregisteredTag": "Unregistered face",
+    "unregistered": "Unregistered face · not recorded",
+    "noClockInToday": "No clock-in record today. Clock in first.",
+    "failed": "Couldn't record. Try again.",
+    "back": "Tap anywhere to go back",
+    "expectedLeave": "expected leave {{time}}",
+    "earlyLeave": "<b>{{duration}}</b> before expected <b>{{time}}</b>",
+    "earlyLeaveStamp": "Early leave",
+    "hours": "{{count}} h",
+    "minutes": "{{count}} min",
+    "noAttendanceRecord": "There's no attendance record for today. Contact a manager.",
+    "alreadyClockedOut": "Already clocked out today",
+    "alreadyClockedIn": "Already clocked in today"
+  },
+  "faces": {
+    "users": "Users",
+    "search": "Search by name",
+    "noUsers": "No users found",
+    "loadFailed": "Couldn't load users",
+    "selectUser": "Select a user on the left",
+    "count": "{{count}} registered faces",
+    "pick": "Choose photo",
+    "camera": "Take photo",
+    "registering": "Registering",
+    "empty": "No registered faces.\nAdd a photo.",
+    "delete": "Delete",
+    "deleteTitle": "Delete this face photo?",
+    "deleteMessage": "This can't be undone.",
+    "error": {
+      "faceCount": "The photo must show exactly one face",
+      "duplicate": "This face is already registered to someone else",
+      "image": "This photo can't be used. Try another one.",
+      "retry": "Something went wrong. Try again shortly."
+    },
+    "preview": {
+      "target": "Registering for",
+      "check": "Check that exactly one face is shown and in focus.",
+      "register": "Register",
+      "retake": "Retake"
+    }
+  },
+  "forbidden": {
+    "title": "Manager access required",
+    "description": "Only manager or admin accounts can use this app"
+  },
+  "profile": {
+    "theme": "Appearance",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "themeSystem": "System",
+    "version": "App version"
+  },
+  "clock": {
+    "dawn": "Working late — take care",
+    "morning": "Good morning",
+    "lunch": "Enjoy your lunch",
+    "afternoon": "Good afternoon",
+    "evening": "Good evening"
+  },
+  "pin": {
+    "enterTitle": "Enter PIN",
+    "enterDescription": "A PIN is required for face registration",
+    "wrong": "Incorrect PIN",
+    "lockedOut": "Too many attempts. Try again in 30 seconds.",
+    "mismatch": "The PINs don't match. Choose again.",
+    "currentTitle": "Current PIN",
+    "newTitle": "New PIN",
+    "confirmTitle": "Enter it again",
+    "digits": "{{count}} digits",
+    "entered": "{{count}} of {{total}} digits entered",
+    "backspace": "Delete",
+    "setting": "Face registration PIN",
+    "settingOn": "{{count}}-digit PIN in use",
+    "settingOff": "Not set · anyone can open the Faces tab",
+    "set": "Set",
+    "change": "Change",
+    "remove": "Remove"
   }
 }

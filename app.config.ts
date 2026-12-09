@@ -4,33 +4,36 @@ import { version } from './package.json';
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
-  name: 'template-expo-app',
-  slug: 'template-expo-app',
+  name: 'OnTime Punch Face',
+  slug: 'ontime-punch-face-app',
   version,
-  orientation: 'portrait',
+  orientation: 'default',
   icon: './assets/images/icon.png',
-  scheme: 'templateexpoapp',
+  scheme: 'ontimepunchface',
   userInterfaceStyle: 'automatic',
   ios: {
     supportsTablet: true,
     icon: './assets/expo.icon',
-    bundleIdentifier: 'com.bobpark.template-expo-app',
+    bundleIdentifier: 'org.bobpark.ontime-punch-face-app',
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
-      UIBackgroundModes: ['remote-notification'],
+      NSCameraUsageDescription: '출퇴근 얼굴 인식을 위해 카메라를 사용합니다.',
     },
   },
   android: {
-    package: 'org.bobpark.templateexpoapp',
+    package: 'org.bobpark.ontimepunchfaceapp',
     adaptiveIcon: {
-      backgroundColor: '#E6F4FE',
+      backgroundColor: '#1b1b1b',
       foregroundImage: './assets/images/android-icon-foreground.png',
       backgroundImage: './assets/images/android-icon-background.png',
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
-    permissions: ['android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION'],
+    permissions: [
+      'android.permission.ACCESS_COARSE_LOCATION',
+      'android.permission.ACCESS_FINE_LOCATION',
+      'android.permission.CAMERA',
+    ],
     predictiveBackGestureEnabled: false,
-    googleServicesFile: './google-services.json',
   },
   web: {
     output: 'static',
@@ -42,11 +45,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-splash-screen',
       {
-        backgroundColor: '#208AEF',
-        android: {
-          image: './assets/images/splash-icon.png',
-          imageWidth: 76,
-        },
+        backgroundColor: '#1b1b1b',
+        image: './assets/images/splash-icon.png',
+        imageWidth: 120,
       },
     ],
     [
@@ -70,17 +71,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         },
       },
     ],
+    'expo-audio',
     [
-      'expo-notifications',
+      'expo-image-picker',
       {
-        icon: './assets/images/icon.png',
-        enableBackgroundRemoteNotifications: true,
-      },
-    ],
-    [
-      'expo-audio',
-      {
-        microphonePermission: 'Allow $(PRODUCT_NAME) to access your microphone.',
+        photosPermission: '얼굴 등록에 쓸 사진을 고르기 위해 사진첩에 접근합니다.',
+        cameraPermission: '출퇴근 얼굴 인식을 위해 카메라를 사용합니다.',
+        microphonePermission: false,
       },
     ],
     'expo-font',
@@ -97,7 +94,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   extra: {
     router: {},
     eas: {
-      projectId: '40940bcb-9bde-47c7-be00-49932cb86e70',
+      projectId: '71f27d0f-eeb6-4ddf-b76f-ed760467953d',
     },
     auth: {
       host: process.env.AUTHORIZATION_HOST,

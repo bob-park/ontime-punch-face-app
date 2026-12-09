@@ -3402,6 +3402,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@types/node@npm:^26.6.11":
+  version: 26.6.11
+  resolution: "@types/node@npm:26.6.11"
+  dependencies:
+    undici-types: "npm:~8.9.0"
+  checksum: 10c0/9771f1140557ee98f65de05fdc50a4da8d0e602bbbedf206b41f679f95fb52c9a39d854ad813dc3e4f1fb9a4c22f1b4d324607eb299670c515d3ab093701e815
+  languageName: node
+  linkType: hard
+
 "@types/react-test-renderer@npm:^19.1.0":
   version: 19.1.0
   resolution: "@types/react-test-renderer@npm:19.1.0"
@@ -3884,15 +3893,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"abort-controller@npm:^3.0.0":
-  version: 3.0.0
-  resolution: "abort-controller@npm:3.0.0"
-  dependencies:
-    event-target-shim: "npm:^5.0.0"
-  checksum: 10c0/90ccc50f010250152509a344eb2e71977fbf8db0ab8f1061197e3275ddf6c61a41a6edfd7b9409c664513131dd96e962065415325ef23efa5db931b382d24ca5
-  languageName: node
-  linkType: hard
-
 "accepts@npm:^1.3.8":
   version: 1.3.8
   resolution: "accepts@npm:1.3.8"
@@ -4350,13 +4350,6 @@ __metadata:
     expo-widgets:
       optional: true
   checksum: 10c0/3b7f76047a51fd9a592d91502c50d5e305be2c40cff0be0aaf63981a5329f3f46be8ff4ecdaee322a5d51eeda28b5af4ce9fc7975dd73566cb7ec01f281708c8
-  languageName: node
-  linkType: hard
-
-"badgin@npm:^1.1.5":
-  version: 1.2.3
-  resolution: "badgin@npm:1.2.3"
-  checksum: 10c0/f8ba1090240a8602a8d174214e3426b1a7ec3ecb820ec7e4561fd6181c07df572f02ad0e7ec9250e19dd9594d05a57719a5717a126d769f91fc0cc5d233119cf
   languageName: node
   linkType: hard
 
@@ -5720,13 +5713,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"event-target-shim@npm:^5.0.0":
-  version: 5.0.1
-  resolution: "event-target-shim@npm:5.0.1"
-  checksum: 10c0/0255d9f936215fd206156fd4caa9e8d35e62075d720dc7d847e89b417e5e62cf1ce6c9b4e0a1633a9256de0efefaf9f8d26924b1f3c8620cffb9db78e7d3076b
-  languageName: node
-  linkType: hard
-
 "expo-application@npm:~58.1.2":
   version: 58.1.2
   resolution: "expo-application@npm:58.1.2"
@@ -5886,17 +5872,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"expo-device@npm:~58.0.5":
-  version: 58.0.5
-  resolution: "expo-device@npm:58.0.5"
-  dependencies:
-    ua-parser-js: "npm:^0.7.33"
-  peerDependencies:
-    expo: "*"
-  checksum: 10c0/387e9ea5624202e86f57232452f691509ff357069452a4ba59f9d54e153ec1510455f1118221b77c41b99165b45e2b669f0c75e9322702c12a1599341f2cf3a6
-  languageName: node
-  linkType: hard
-
 "expo-file-system@npm:~58.0.16":
   version: 58.0.16
   resolution: "expo-file-system@npm:58.0.16"
@@ -5935,6 +5910,39 @@ __metadata:
   peerDependencies:
     expo: "*"
   checksum: 10c0/42c0baa406282ac2e023c7ae286c5374028702ea362292f2f199b409f41c1b5c1879701dcf4eab3617dfe6092b64c391fa1a4c17295291bc66fd97fc71f938b6
+  languageName: node
+  linkType: hard
+
+"expo-image-loader@npm:~58.0.3":
+  version: 58.0.3
+  resolution: "expo-image-loader@npm:58.0.3"
+  peerDependencies:
+    expo: "*"
+  checksum: 10c0/3a1eb188f53dc60006fa35b92214967bd1415af406df865d39e9dcf5f7017ed033bbec6703f6082004b815b242559baf8db36e7d319246283052f4786ef4b1a3
+  languageName: node
+  linkType: hard
+
+"expo-image-manipulator@npm:~58.0.16":
+  version: 58.0.16
+  resolution: "expo-image-manipulator@npm:58.0.16"
+  dependencies:
+    expo-image-loader: "npm:~58.0.3"
+  peerDependencies:
+    expo: "*"
+    react: "*"
+    react-native: "*"
+  checksum: 10c0/2f0a67655b809bd607c16027a1663b963b10f3c9208ea8c930d67b3bb0a93729f8933bc0b744252369d0acf4f42d625bce933edbf9b43af5dc4113e3daf6a625
+  languageName: node
+  linkType: hard
+
+"expo-image-picker@npm:~58.0.10":
+  version: 58.0.10
+  resolution: "expo-image-picker@npm:58.0.10"
+  dependencies:
+    expo-image-loader: "npm:~58.0.3"
+  peerDependencies:
+    expo: "*"
+  checksum: 10c0/ecd4d29bc87bf03d278185e5746ab943cd36600b425a8d57e40bac5dd56039f35c9c240ff6dc880500b7140218d98d58aac2a82f0b920acd5bf970c826f33386
   languageName: node
   linkType: hard
 
@@ -6122,23 +6130,6 @@ __metadata:
     react: "*"
     react-native: "*"
   checksum: 10c0/943a984044777473da97c37f88a880f98c941bb17c5ca12ac73dd5153899ca7e1ccccba5caa7a427b9c4d9fdbcb9d4a7c60885a7be3045aadcfc3ce3af3b6432
-  languageName: node
-  linkType: hard
-
-"expo-notifications@npm:~58.1.11":
-  version: 58.1.11
-  resolution: "expo-notifications@npm:58.1.11"
-  dependencies:
-    "@expo/image-utils": "npm:^0.12.7"
-    abort-controller: "npm:^3.0.0"
-    badgin: "npm:^1.1.5"
-    expo-application: "npm:~58.1.2"
-    expo-constants: "npm:~58.0.16"
-  peerDependencies:
-    expo: "*"
-    react: "*"
-    react-native: "*"
-  checksum: 10c0/96f09077c6a1783568575e664adc62284c2b8a31e13726cbe462cafba645561fb2b70e865403ae795f100de8cbc9229ebbb0373ca37f74f1c0ccf358f20e77f7
   languageName: node
   linkType: hard
 
@@ -8479,6 +8470,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"nitro-core@npm:0.37.2":
+  version: 0.37.2
+  resolution: "nitro-core@npm:0.37.2"
+  checksum: 10c0/03f5a50ed5a88777e10851de80808f8576a49443b48cbd933016a87bbc4b6d1381c98701ae0ebfc1163624e33214a760e4033c132daf931268db6f0e8c2cafd1
+  languageName: node
+  linkType: hard
+
 "node-exports-info@npm:^1.6.0":
   version: 1.6.0
   resolution: "node-exports-info@npm:1.6.0"
@@ -8722,6 +8720,87 @@ __metadata:
   checksum: 10c0/b4e44a8c34e70e02251bfb578a6e26d6de6eedbed106cd78211d2fd64d28b6281d54924696554e4e966559644243753ac5df73c87f283b0927533d3315696215
   languageName: node
   linkType: hard
+
+"ontime-punch-face-app@workspace:.":
+  version: 0.0.0-use.local
+  resolution: "ontime-punch-face-app@workspace:."
+  dependencies:
+    "@bob-park/eslint-config-bobpark": "npm:^1.0.0"
+    "@bob-park/prettier-config-bobpark": "npm:^1.0.0"
+    "@expo/vector-icons": "npm:^15.1.1"
+    "@lottiefiles/dotlottie-react": "npm:^0.22.3"
+    "@react-native-async-storage/async-storage": "npm:^2.2.0"
+    "@shopify/flash-list": "npm:2.3.2"
+    "@tailwindcss/postcss": "npm:^4.3.5"
+    "@tanstack/react-query": "npm:^5.108.3"
+    "@types/lodash": "npm:^4"
+    "@types/node": "npm:^26.6.11"
+    "@types/react": "npm:~19.3.0"
+    classnames: "npm:^2.5.1"
+    dayjs: "npm:^1.11.23"
+    eslint: "npm:^9"
+    expo: "npm:~58.1.1"
+    expo-asset: "npm:~58.0.21"
+    expo-audio: "npm:~58.0.12"
+    expo-auth-session: "npm:~58.0.20"
+    expo-blur: "npm:~58.0.6"
+    expo-build-properties: "npm:~58.0.12"
+    expo-clipboard: "npm:~58.0.4"
+    expo-constants: "npm:~58.0.16"
+    expo-crypto: "npm:~58.0.9"
+    expo-dev-client: "npm:~58.0.22"
+    expo-file-system: "npm:~58.0.16"
+    expo-font: "npm:~58.0.12"
+    expo-glass-effect: "npm:~58.0.6"
+    expo-haptics: "npm:~58.0.8"
+    expo-image: "npm:~58.0.19"
+    expo-image-manipulator: "npm:~58.0.16"
+    expo-image-picker: "npm:~58.0.10"
+    expo-keep-awake: "npm:~58.0.4"
+    expo-linear-gradient: "npm:~58.0.4"
+    expo-linking: "npm:~58.0.17"
+    expo-localization: "npm:~58.0.5"
+    expo-location: "npm:~58.0.24"
+    expo-navigation-bar: "npm:~58.0.4"
+    expo-router: "npm:~58.0.34"
+    expo-secure-store: "npm:~58.0.3"
+    expo-splash-screen: "npm:~58.0.15"
+    expo-status-bar: "npm:~58.0.5"
+    expo-symbols: "npm:~58.0.5"
+    expo-system-ui: "npm:~58.0.7"
+    expo-web-browser: "npm:~58.1.0"
+    i18next: "npm:^27.2.4"
+    immer: "npm:^11.2.10"
+    ky: "npm:^2.2.0"
+    lodash: "npm:^4.18.1"
+    lottie-react-native: "npm:~7.5.1"
+    nativewind: "npm:^5.0.0-rc.1"
+    postcss: "npm:^8.5.33"
+    prettier: "npm:^3.10.1"
+    react: "npm:19.3.0"
+    react-dom: "npm:19.3.0"
+    react-i18next: "npm:^18.0.3"
+    react-native: "npm:0.88.1"
+    react-native-css: "npm:3.1.0-rc.0"
+    react-native-gesture-handler: "npm:~3.3.0"
+    react-native-nitro-image: "npm:^0.15.2"
+    react-native-nitro-modules: "npm:^0.37.2"
+    react-native-pager-view: "npm:9.0.7"
+    react-native-react-query-devtools: "npm:^1.5.1"
+    react-native-reanimated: "npm:4.7.1"
+    react-native-safe-area-context: "npm:~5.11.1"
+    react-native-screens: "npm:~4.30.1"
+    react-native-svg: "npm:15.16.0"
+    react-native-uuid: "npm:^2.0.4"
+    react-native-vision-camera: "npm:^5.2.5"
+    react-native-vision-camera-face-detector: "npm:^2.1.0"
+    react-native-web: "npm:^0.21.4"
+    react-native-worklets: "npm:0.13.0"
+    tailwindcss: "npm:^4.3.5"
+    typescript: "npm:^6"
+    zustand: "npm:^5.1.0"
+  languageName: unknown
+  linkType: soft
 
 "open@npm:^8.4.2":
   version: 8.4.2
@@ -9228,6 +9307,32 @@ __metadata:
   languageName: node
   linkType: hard
 
+"react-native-nitro-image@npm:^0.15.2":
+  version: 0.15.2
+  resolution: "react-native-nitro-image@npm:0.15.2"
+  peerDependencies:
+    react: "*"
+    react-native: "*"
+    react-native-nitro-modules: "*"
+  peerDependenciesMeta:
+    react-native-nitro-modules:
+      optional: true
+  checksum: 10c0/25ac98e5bdbdaf05bfdab704e7098e54541b053e6022b03f1d3053297f84e13b876006fc4d600223fb82b322b271f74ba42fff1234dc6474b35bf244326eab0c
+  languageName: node
+  linkType: hard
+
+"react-native-nitro-modules@npm:^0.37.2":
+  version: 0.37.2
+  resolution: "react-native-nitro-modules@npm:0.37.2"
+  dependencies:
+    nitro-core: "npm:0.37.2"
+  peerDependencies:
+    react: "*"
+    react-native: "*"
+  checksum: 10c0/226396e7e355e4c1962b8f8742eea9efd6f04bc322b264b7d6133757c16a59d431005610ca2f4dd2e7ef125cc5e05e5c3be042a1bb0d5846b995f77af6647541
+  languageName: node
+  linkType: hard
+
 "react-native-pager-view@npm:9.0.7":
   version: 9.0.7
   resolution: "react-native-pager-view@npm:9.0.7"
@@ -9315,20 +9420,37 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-native-toast-message@npm:^2.3.3":
-  version: 2.3.3
-  resolution: "react-native-toast-message@npm:2.3.3"
-  peerDependencies:
-    react: "*"
-    react-native: "*"
-  checksum: 10c0/10c7cad8ce287786c555c032f03040ecbaeaa920f44b08161364408ccd18bd0fc3a3e6622f80724ad2c0c7366f667e0d946317045aec08d934ca73358811f782
-  languageName: node
-  linkType: hard
-
 "react-native-uuid@npm:^2.0.4":
   version: 2.0.4
   resolution: "react-native-uuid@npm:2.0.4"
   checksum: 10c0/56bcf29fa59a3e4c6374e612d9adf4e2a5e7f1000e632451f0e4bf0fbeb00664eb8657a5af7e2adb64c435e96f42c535cc20529cffcc48a03581b41ba1761d2a
+  languageName: node
+  linkType: hard
+
+"react-native-vision-camera-face-detector@npm:^2.1.0":
+  version: 2.1.0
+  resolution: "react-native-vision-camera-face-detector@npm:2.1.0"
+  peerDependencies:
+    react: ">= 18"
+    react-native: ">= 0.74"
+    react-native-nitro-modules: ">= 0.35"
+    react-native-vision-camera: ">= 5.0.10"
+  checksum: 10c0/a19e4fc0d47ed3f131a5fb1f30b38c40ef33cc34a897ec0bd1b694cb261da77c0f9dc500e803b190734cd9a71c7d7ca0140f7b13fb497bb3beeec25cef6b4a95
+  languageName: node
+  linkType: hard
+
+"react-native-vision-camera@npm:^5.2.5":
+  version: 5.2.5
+  resolution: "react-native-vision-camera@npm:5.2.5"
+  peerDependencies:
+    react: "*"
+    react-native: "*"
+    react-native-nitro-image: "*"
+    react-native-nitro-modules: ">=0.37.2"
+  peerDependenciesMeta:
+    react-native-nitro-modules:
+      optional: true
+  checksum: 10c0/b8ac7453b461633184f49dae421b951f39e0d2624f2ae252e2d27f12a08eb47ff36291e49858c1aed198d6741de0c798837bbba5ccb224c994bead0250a18545
   languageName: node
   linkType: hard
 
@@ -10271,81 +10393,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"template-expo-app@workspace:.":
-  version: 0.0.0-use.local
-  resolution: "template-expo-app@workspace:."
-  dependencies:
-    "@bob-park/eslint-config-bobpark": "npm:^1.0.0"
-    "@bob-park/prettier-config-bobpark": "npm:^1.0.0"
-    "@expo/vector-icons": "npm:^15.1.1"
-    "@lottiefiles/dotlottie-react": "npm:^0.22.3"
-    "@react-native-async-storage/async-storage": "npm:^2.2.0"
-    "@shopify/flash-list": "npm:2.3.2"
-    "@tailwindcss/postcss": "npm:^4.3.5"
-    "@tanstack/react-query": "npm:^5.108.3"
-    "@types/lodash": "npm:^4"
-    "@types/react": "npm:~19.3.0"
-    classnames: "npm:^2.5.1"
-    dayjs: "npm:^1.11.23"
-    eslint: "npm:^9"
-    expo: "npm:~58.1.1"
-    expo-asset: "npm:~58.0.21"
-    expo-audio: "npm:~58.0.12"
-    expo-auth-session: "npm:~58.0.20"
-    expo-blur: "npm:~58.0.6"
-    expo-build-properties: "npm:~58.0.12"
-    expo-clipboard: "npm:~58.0.4"
-    expo-constants: "npm:~58.0.16"
-    expo-crypto: "npm:~58.0.9"
-    expo-dev-client: "npm:~58.0.22"
-    expo-device: "npm:~58.0.5"
-    expo-font: "npm:~58.0.12"
-    expo-glass-effect: "npm:~58.0.6"
-    expo-haptics: "npm:~58.0.8"
-    expo-image: "npm:~58.0.19"
-    expo-linear-gradient: "npm:~58.0.4"
-    expo-linking: "npm:~58.0.17"
-    expo-localization: "npm:~58.0.5"
-    expo-location: "npm:~58.0.24"
-    expo-navigation-bar: "npm:~58.0.4"
-    expo-notifications: "npm:~58.1.11"
-    expo-router: "npm:~58.0.34"
-    expo-secure-store: "npm:~58.0.3"
-    expo-splash-screen: "npm:~58.0.15"
-    expo-status-bar: "npm:~58.0.5"
-    expo-symbols: "npm:~58.0.5"
-    expo-system-ui: "npm:~58.0.7"
-    expo-web-browser: "npm:~58.1.0"
-    i18next: "npm:^27.2.4"
-    immer: "npm:^11.2.10"
-    ky: "npm:^2.2.0"
-    lodash: "npm:^4.18.1"
-    lottie-react-native: "npm:~7.5.1"
-    nativewind: "npm:^5.0.0-rc.1"
-    postcss: "npm:^8.5.33"
-    prettier: "npm:^3.10.1"
-    react: "npm:19.3.0"
-    react-dom: "npm:19.3.0"
-    react-i18next: "npm:^18.0.3"
-    react-native: "npm:0.88.1"
-    react-native-css: "npm:3.1.0-rc.0"
-    react-native-gesture-handler: "npm:~3.3.0"
-    react-native-pager-view: "npm:9.0.7"
-    react-native-react-query-devtools: "npm:^1.5.1"
-    react-native-reanimated: "npm:4.7.1"
-    react-native-safe-area-context: "npm:~5.11.1"
-    react-native-screens: "npm:~4.30.1"
-    react-native-svg: "npm:15.16.0"
-    react-native-toast-message: "npm:^2.3.3"
-    react-native-uuid: "npm:^2.0.4"
-    react-native-web: "npm:^0.21.4"
-    react-native-worklets: "npm:0.13.0"
-    tailwindcss: "npm:^4.3.5"
-    typescript: "npm:^6"
-    zustand: "npm:^5.1.0"
-  languageName: unknown
-  linkType: soft
-
 "terminal-link@npm:^2.1.1":
   version: 2.1.1
   resolution: "terminal-link@npm:2.1.1"
@@ -10556,15 +10603,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ua-parser-js@npm:^0.7.33":
-  version: 0.7.41
-  resolution: "ua-parser-js@npm:0.7.41"
-  bin:
-    ua-parser-js: script/cli.js
-  checksum: 10c0/b134bc0d8da10c76e07740a0ade61c193fd4c4d120ba2cb2530e26931f6b550dd60b6e801d8891f6d9c23dfebadf5590294739069edff94396f173cc8cc5767e
-  languageName: node
-  linkType: hard
-
 "ua-parser-js@npm:^1.0.35":
   version: 1.0.41
   resolution: "ua-parser-js@npm:1.0.41"
@@ -10590,6 +10628,13 @@ __metadata:
   version: 7.19.2
   resolution: "undici-types@npm:7.19.2"
   checksum: 10c0/7159f10546f9f6c47d36776bb1bbf8671e87c1e587a6fee84ae1f111ae8de4f914efa8ca0dfcd224f4f4a9dfc3f6028f627ccb5ddaccf82d7fd54671b89fac3e
+  languageName: node
+  linkType: hard
+
+"undici-types@npm:~8.9.0":
+  version: 8.9.0
+  resolution: "undici-types@npm:8.9.0"
+  checksum: 10c0/51c712c20c087368f62c6fc0f2bc49fa76bfe5dec28ff01584bb677ff29b0622569783c02d43e151143808c48c0503f804093bd2c491b10f2a830138034cb451
   languageName: node
   linkType: hard
 
