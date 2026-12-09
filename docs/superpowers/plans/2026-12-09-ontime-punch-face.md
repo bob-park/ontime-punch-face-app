@@ -29,7 +29,7 @@
 | 11 결과 | 코드 작성 | 시뮬레이터·기기 확인 |
 | 12 얼굴 등록 | 목록·상세·사진첩 등록·삭제 작성, `faceErrorKey` 테스트 통과 | `face-capture.tsx`(3B) 작성(`1f5448d`). 시뮬레이터·기기 확인 미실시 |
 | 13 프로필 | 2B 로 작성 (`064c8fe`) | light/dark·ko/en 화면 확인 |
-| 14 아이콘·스플래시 | SVG·PNG·`expo.icon`·스플래시 설정·`AppLogo` 작성 (`43a9468`) | `expo prebuild --clean` 후 홈 화면 아이콘·스플래시 확인. **그림은 스펙 설명으로 다시 그린 것**(아래 참고) |
+| 14 아이콘·스플래시 | SVG·PNG·`expo.icon`·스플래시 설정·`AppLogo` 작성 (`43a9468`) | iOS 시뮬레이터에서 홈 화면 아이콘·스플래시·로그인 화면(light/dark) 확인 완료. Android 미확인. **그림은 스펙 설명으로 다시 그린 것**(아래 참고) |
 | 15 마무리 | 미착수 | |
 
 ### 계획과 달라진 결정
@@ -47,9 +47,9 @@
 
 ### 알려진 문제
 
-- **두 번째 기기(2026-12-09 밤 작업)에는 CocoaPods·iPad 시뮬레이터 런타임·Android SDK·ffmpeg 가 없어** 시뮬레이터 확인을 하나도 못 했다. 공통 검증(lint 오류 0, prettier, tsc, `yarn test` 12/12)만 통과. `.expo/types` 가 없어 typed routes(`/forbidden`, `/face-capture`) 검사는 빠져 있다 — `npx expo start` 를 한 번 띄운 뒤 `npx tsc --noEmit` 을 다시 돌릴 것.
+- 두 번째 기기(2026-12-09 밤): CocoaPods(brew)와 iOS 27.2 시뮬레이터 런타임을 설치해 iPad Pro 11 시뮬레이터(`OPF iPad 11`)에서 빌드·실행했다. `xcode-select` 가 CommandLineTools 를 가리키므로 명령 앞에 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` 를 붙인다. typed routes 포함 `tsc` 통과. Android SDK·ffmpeg 는 없다(Android 확인 불가).
 
-- **아이콘 글꼴 오류(미해결 확인)**: `TypeError: Cannot read property 'getAssetByID' of undefined`. 원인은 `react-native-css` 3.1.0-rc 가 `'react-native'` import 를 자체 export 목록으로 바꾸는데 RN 0.88 의 `AssetRegistry` 가 빠져 있어서다(rc.1 도 동일). `metro.config.js` 에 `expo-asset` 만 원본을 쓰게 하는 우회를 넣었지만 **적용 후 화면 확인을 못 했다**(시뮬레이터가 멈춤). `npx expo start --dev-client --clear` 로 다시 띄워 로그인 버튼의 아이콘이 보이는지 확인할 것.
+- 아이콘 글꼴 오류(`getAssetByID`)는 `metro.config.js` 우회로 해결됨 — 로그인 버튼 아이콘이 시뮬레이터에서 보이는 것을 확인했다.
 - 시뮬레이터 실행: Xcode 27 에는 Simulator.app 이 없고 `simctl` 이 부팅 직후 한동안 멈춘다. 앱 열기는 `xcrun simctl openurl <udid> "exp+ontime-punch-face-app://?__expo_url=http%3A%2F%2Flocalhost%3A8081&__expo_disable_fab=1&__expo_disable_onboarding=1"`.
 - 로그인 이후 화면은 한 번도 실행해 보지 못했다(계정 필요). 인증 서버 client 에 scope `users:read:summary` 와 redirect URI `ontimepunchface://callback`, `ontimepunchface://login` 등록이 필요하다.
 
