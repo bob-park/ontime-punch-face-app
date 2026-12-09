@@ -142,7 +142,8 @@ export default function FloatingTabBar({
           colorScheme={isDark ? 'dark' : 'light'}
           isInteractive
           style={[
-            { flexDirection: 'row', gap: 4, padding: 6, borderRadius: 999, overflow: 'hidden' },
+            // overflow: 'hidden' 을 주지 않는다: 누를 때 유리 전체가 살짝 커지는 Liquid Glass 반응(isInteractive)이 잘려 사라진다
+            { flexDirection: 'row', gap: 4, padding: 6, borderRadius: 999 },
             // Liquid Glass 는 iOS 26+ 만 된다. Android 와 이전 iOS 는 같은 모양의 반투명 면으로 대신한다.
             !glass && {
               backgroundColor: isDark ? '#262626f2' : '#fffffff2',
