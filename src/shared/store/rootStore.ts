@@ -1,5 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { AttendanceState, RecentPunch } from '@/domain/attendance/store/attendance.state';
+import createAttendanceSlice from '@/domain/attendance/store/slice';
 import createThemeSlice from '@/domain/theme/store/slice';
 import { ThemeState } from '@/domain/theme/store/theme.state';
 import createUserSlice from '@/domain/users/store/slice';
@@ -17,13 +19,17 @@ export const useStore = create<BoundState>()(
       immer((...a) => ({
         ...createUserSlice(...a),
         ...createThemeSlice(...a),
+        ...createAttendanceSlice(...a),
       })),
       {
         name: 'ontime-punch-face-app',
         storage: createJSONStorage(() => AsyncStorage),
-        partialize: (state): { userinfo?: UserInfo; themePreference?: ThemePreference } => ({
+        partialize: (
+          state,
+        ): { userinfo?: UserInfo; themePreference?: ThemePreference; recentPunches: RecentPunch[] } => ({
           userinfo: state.userinfo,
           themePreference: state.themePreference,
+          recentPunches: state.recentPunches,
         }),
       },
     ),
@@ -31,4 +37,4 @@ export const useStore = create<BoundState>()(
   ),
 );
 
-export type BoundState = UserState & ThemeState;
+export type BoundState = UserState & ThemeState & AttendanceState;

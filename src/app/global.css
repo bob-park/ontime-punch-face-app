@@ -26,6 +26,32 @@
   --color-divider: #d4d4d4;
   --color-divider-dark: #525252;
 
+  /* 상태 색: 상태 표시에만 쓴다 */
+  --color-info: #0074e2;
+  --color-info-dark: #6d9cfe;
+  --color-info-muted: #b9d7ff;
+  --color-info-muted-dark: #88bcff3d;
+  --color-info-text: #0067ce;
+  --color-info-text-dark: #a1caff;
+  --color-success: #198100;
+  --color-success-dark: #64af4c;
+  --color-success-muted: #bce0bb;
+  --color-success-muted-dark: #90ca903d;
+  --color-success-text: #2f7d33;
+  --color-success-text-dark: #90ca90;
+  --color-warning: #ffce2f;
+  --color-warning-dark: #ffce2f;
+  --color-warning-muted: #fae19e;
+  --color-warning-muted-dark: #e2b6233d;
+  --color-warning-text: #836700;
+  --color-warning-text-dark: #eec448;
+  --color-error: #c9303a;
+  --color-error-dark: #ff705d;
+  --color-error-muted: #ffc4be;
+  --color-error-muted-dark: #ff98903d;
+  --color-error-text: #c0262c;
+  --color-error-text-dark: #ffaea7;
+
   --radius-inner: 8px;
   --radius-element: 12px;
   --radius-container: 16px;

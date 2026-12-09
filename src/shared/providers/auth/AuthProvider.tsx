@@ -1,6 +1,6 @@
-import { createContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useEffect, useMemo, useRef, useState } from 'react';
 
-import { TokenResponse, fetchUserInfoAsync, makeRedirectUri, refreshAsync } from 'expo-auth-session';
+import { TokenResponse, makeRedirectUri, refreshAsync } from 'expo-auth-session';
 import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
 import * as WebBrowser from 'expo-web-browser';
@@ -9,12 +9,16 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import dayjs from '@/shared/dayjs';
 import { useStore } from '@/shared/store/rootStore';
+import { isAuthFailure, isManagerOrAbove } from '@/utils/auth';
 import delay from '@/utils/delay';
 
 const KEY_ID_TOKEN = 'idToken';
 const KEY_ACCESS_TOKEN = 'accessToken';
 const KEY_REFRESH_TOKEN = 'refreshToken';
 const KEY_EXPIRED_AT = 'expiredAt';
+
+// 인증 실패가 아닌 오류(네트워크 끊김 등)로 실패했을 때 다시 시도하는 간격
+const RETRY_INTERVAL_MS = 30_000;
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -57,6 +61,8 @@ interface AuthContextProps {
   accessToken: string;
   refreshToken?: string;
   isLoggedIn: boolean;
+  isManager: boolean;
+  sessionExpired: boolean;
   onLoggedIn: (token: TokenResponse) => void;
   onLogout: () => void;
 }
@@ -64,12 +70,29 @@ interface AuthContextProps {
 export const AuthContext = createContext<AuthContextProps>({
   accessToken: '',
   isLoggedIn: false,
+  isManager: false,
+  sessionExpired: false,
   onLoggedIn: () => {},
   onLogout: () => {},
 });
 
+async function fetchUserInfo(accessToken: string) {
+  const response = await fetch(discovery.userInfoEndpoint, { headers: { Authorization: `Bearer ${accessToken}` } });
+
+  if (!response.ok) {
+    throw Object.assign(new Error('userinfo failed'), { response: { status: response.status } });
+  }
+
+  return (await response.json()) as UserInfo;
+}
+
 export default function AuthProvider({ children }: Readonly<{ children: React.ReactNode }>) {
+  // ref
+  const lastRefreshAtRef = useRef<number>(0);
+
   // state
+  const [sessionExpired, setSessionExpired] = useState<boolean>(false);
+  const [retryTick, setRetryTick] = useState<number>(0);
   const [expiredAt, setExpiredAt] = useState<Date>();
   const [idToken, setIdToken] = useState<string>();
   const [accessToken, setAccessToken] = useState<string>('');
@@ -94,30 +117,28 @@ export default function AuthProvider({ children }: Readonly<{ children: React.Re
       return;
     }
 
-    // fetch user info
-    fetchUserInfoAsync(
-      {
-        accessToken,
-      },
-      discovery,
-    )
-      .then((data) => {
-        if (!data) {
-          throw new Error('unauthorized');
-        }
+    let retryId: ReturnType<typeof setTimeout> | undefined;
 
-        return data as UserInfo;
-      })
-      .then(async (userinfo) => {
+    fetchUserInfo(accessToken)
+      .then((userinfo) => {
         loggedIn(userinfo);
 
         loadAuth();
       })
       .catch((err) => {
         console.error(err);
-        refreshToken ? handleRefreshAccessToken(refreshToken) : handleLogout();
+
+        // 공용 태블릿이 밤새 켜져 있으므로, 서버가 인증 실패라고 답한 경우에만 세션을 끝낸다
+        if (!isAuthFailure(err)) {
+          retryId = setTimeout(() => setRetryTick((tick) => tick + 1), RETRY_INTERVAL_MS);
+          return;
+        }
+
+        refreshToken ? handleRefreshAccessToken(refreshToken) : handleExpireSession();
       });
-  }, [accessToken, refreshToken]);
+
+    return () => clearTimeout(retryId);
+  }, [accessToken, refreshToken, retryTick]);
 
   useEffect(() => {
     if (!expiredAt) {
@@ -145,24 +166,36 @@ export default function AuthProvider({ children }: Readonly<{ children: React.Re
 
     await WebBrowser.openAuthSessionAsync(endSessionUrl, redirectUri, {
       preferEphemeralSession: true,
-    }).then(async () => {
-      await Promise.all([
-        SecureStore.deleteItemAsync(KEY_ID_TOKEN),
-        SecureStore.deleteItemAsync(KEY_ACCESS_TOKEN),
-        SecureStore.deleteItemAsync(KEY_REFRESH_TOKEN),
-        SecureStore.deleteItemAsync(KEY_EXPIRED_AT),
-      ]).then(() => {
-        loggedOut();
-        setIdToken(undefined);
-        setAccessToken('');
-        setRefreshToken(undefined);
-        setExpiredAt(undefined);
-      });
-    });
+    }).then(handleClearSession);
+  };
+
+  const handleClearSession = async () => {
+    await Promise.all([
+      SecureStore.deleteItemAsync(KEY_ID_TOKEN),
+      SecureStore.deleteItemAsync(KEY_ACCESS_TOKEN),
+      SecureStore.deleteItemAsync(KEY_REFRESH_TOKEN),
+      SecureStore.deleteItemAsync(KEY_EXPIRED_AT),
+    ]);
+
+    loggedOut();
+    setIdToken(undefined);
+    setAccessToken('');
+    setRefreshToken(undefined);
+    setExpiredAt(undefined);
+  };
+
+  // 자동 로그아웃: 아무도 보고 있지 않을 수 있으므로 브라우저(end-session)를 열지 않는다
+  const handleExpireSession = async () => {
+    await handleClearSession();
+    setSessionExpired(true);
   };
 
   const handleRefreshAccessToken = (refreshToken: string) => {
-    console.log('refresh token...');
+    if (Date.now() - lastRefreshAtRef.current < RETRY_INTERVAL_MS) {
+      return;
+    }
+
+    lastRefreshAtRef.current = Date.now();
 
     refreshAsync({ refreshToken, clientId, clientSecret }, discovery)
       .then(async (data) => {
@@ -173,13 +206,11 @@ export default function AuthProvider({ children }: Readonly<{ children: React.Re
       .catch((err) => {
         console.error(err);
 
-        handleLogout();
+        isAuthFailure(err) && handleExpireSession();
       });
   };
 
   const loadAuth = () => {
-    console.log('loaded auth...');
-
     Promise.all([
       SecureStore.getItemAsync(KEY_EXPIRED_AT).then((data) => {
         if (!data) {
@@ -226,6 +257,7 @@ export default function AuthProvider({ children }: Readonly<{ children: React.Re
       SecureStore.setItemAsync(KEY_REFRESH_TOKEN, token.refreshToken || ''),
       SecureStore.setItemAsync(KEY_EXPIRED_AT, dayjs.unix(unixtimestamp).toISOString()),
     ]).then(async () => {
+      setSessionExpired(false);
       setIdToken(token.idToken);
       setAccessToken(token.accessToken);
       setRefreshToken(token.refreshToken);
@@ -241,13 +273,15 @@ export default function AuthProvider({ children }: Readonly<{ children: React.Re
   const memorizeValue = useMemo<AuthContextProps>(
     () => ({
       isLoggedIn,
+      isManager: isManagerOrAbove(userinfo?.role),
+      sessionExpired,
       userinfo,
       accessToken,
       refreshToken,
       onLoggedIn: handleLoggedIn,
       onLogout: handleLogout,
     }),
-    [userinfo, accessToken, refreshToken, isLoggedIn],
+    [userinfo, accessToken, refreshToken, isLoggedIn, sessionExpired],
   );
 
   return <AuthContext value={memorizeValue}>{children}</AuthContext>;

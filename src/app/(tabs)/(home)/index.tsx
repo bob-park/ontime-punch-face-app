@@ -1,9 +1,147 @@
-import { Text, View } from 'react-native';
+import { useContext } from 'react';
+
+import { Linking, ScrollView, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { useRouter } from 'expo-router';
+
+import { Ionicons } from '@expo/vector-icons';
+
+import PunchButton from '@/domain/attendance/components/PunchButton';
+import RecentPunchList from '@/domain/attendance/components/RecentPunchList';
+import UserAvatar from '@/shared/components/avatar/UserAvatar';
+import Clock from '@/shared/components/clock/Clock';
+import useCurrentLocation from '@/shared/location/useCurrentLocation';
+import { AuthContext } from '@/shared/providers/auth/AuthProvider';
+import type { PunchKind } from '@/utils/punch';
+
+import { useColorScheme } from 'nativewind';
+import { useTranslation } from 'react-i18next';
+
+const WIDE = 1024;
+const MEDIUM = 768;
 
 export default function Home() {
+  // context
+  const { userinfo } = useContext(AuthContext);
+
+  // hooks
+  const { t } = useTranslation();
+  const router = useRouter();
+  const { width } = useWindowDimensions();
+  const { colorScheme } = useColorScheme();
+  const { coords, address, status } = useCurrentLocation();
+
+  const isDark = colorScheme === 'dark';
+  const iconColor = isDark ? '#9e9e9e' : '#474747';
+  const locationBlocked = status === 'denied' || status === 'unavailable';
+
+  // handle
+  const handlePunch = (kind: PunchKind) => {
+    if (locationBlocked) {
+      return;
+    }
+
+    router.push({ pathname: '/punch/capture', params: { kind } });
+  };
+
+  const locationText =
+    address ??
+    (coords
+      ? `${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)}`
+      : t(locationBlocked ? 'home.locationUnknown' : 'home.locationLoading'));
+
+  const info = (
+    <>
+      <View className="bg-surface dark:bg-surface-dark rounded-container justify-center p-6 md:flex-1">
+        <Clock compact={width < WIDE} />
+      </View>
+      <View className="bg-surface dark:bg-surface-dark rounded-container flex flex-row items-center gap-3 p-5">
+        <Ionicons name="location-outline" size={26} color={iconColor} />
+        <View className="flex-1">
+          <Text className="text-content-secondary dark:text-content-secondary-dark text-sm font-medium">
+            {t('home.location')}
+          </Text>
+          <Text className="text-content dark:text-content-dark text-lg font-semibold" numberOfLines={2}>
+            {locationText}
+          </Text>
+        </View>
+      </View>
+      <View className="bg-surface dark:bg-surface-dark rounded-container flex flex-row items-center gap-3 p-5">
+        <UserAvatar userUniqueId={userinfo?.sub} />
+        <View className="flex-1">
+          <Text className="text-content-secondary dark:text-content-secondary-dark text-sm font-medium">
+            {t('home.account')}
+          </Text>
+          <Text className="text-content dark:text-content-dark text-lg font-semibold" numberOfLines={1}>
+            {userinfo?.name} · {t(`role.${userinfo?.role ?? 'ROLE_USER'}`)}
+          </Text>
+        </View>
+      </View>
+    </>
+  );
+
+  const buttons = (
+    <>
+      {locationBlocked && (
+        <View className="bg-warning-muted dark:bg-warning-muted-dark rounded-container gap-3 p-4">
+          <Text className="text-warning-text dark:text-warning-text-dark text-base font-semibold">
+            {t('home.locationRequired')}
+          </Text>
+          <TouchableOpacity
+            className="bg-surface dark:bg-surface-dark rounded-element min-h-11 items-center justify-center px-4"
+            onPress={() => Linking.openSettings()}
+          >
+            <Text className="text-content dark:text-content-dark text-base font-semibold">
+              {t('camera.openSettings')}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      )}
+      <PunchButton kind="IN" disabled={locationBlocked} onPress={() => handlePunch('IN')} />
+      <PunchButton kind="OUT" disabled={locationBlocked} onPress={() => handlePunch('OUT')} />
+    </>
+  );
+
+  if (width >= WIDE) {
+    return (
+      <SafeAreaView className="bg-body dark:bg-body-dark flex size-full" edges={['top', 'left', 'right']}>
+        <View className="flex-1 flex-row gap-5 px-8 pt-4 pb-28">
+          <View className="flex-[1.05] gap-4">{info}</View>
+          <View className="flex-[0.9] gap-4">{buttons}</View>
+          <View className="flex-1">
+            <RecentPunchList />
+          </View>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (width >= MEDIUM) {
+    return (
+      <SafeAreaView className="bg-body dark:bg-body-dark flex size-full" edges={['top', 'left', 'right']}>
+        <View className="flex-1 flex-row gap-5 px-6 pt-4 pb-28">
+          <View className="flex-[1.1] gap-4">
+            {info}
+            <View className="flex-[2] gap-4">{buttons}</View>
+          </View>
+          <View className="flex-[0.9]">
+            <RecentPunchList />
+          </View>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   return (
-    <View className="bg-body dark:bg-body-dark flex size-full items-center justify-center">
-      <Text className="text-content dark:text-content-dark">Home</Text>
-    </View>
+    <SafeAreaView className="bg-body dark:bg-body-dark flex size-full" edges={['top', 'left', 'right']}>
+      <ScrollView contentContainerClassName="gap-3 px-4 pt-2 pb-28">
+        {info}
+        <View className="h-64 gap-3">{buttons}</View>
+        <View className="min-h-48">
+          <RecentPunchList limit={5} />
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }

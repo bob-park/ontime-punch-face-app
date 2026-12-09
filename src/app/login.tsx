@@ -23,7 +23,7 @@ const { clientId, clientSecret } = Constants.expoConfig?.extra?.auth ?? {};
 
 export default function LoginPage() {
   // context
-  const { onLoggedIn } = useContext(AuthContext);
+  const { onLoggedIn, sessionExpired } = useContext(AuthContext);
 
   // state
   const [isLoggingIn, setIsLoggingIn] = useState<boolean>(false);
@@ -82,7 +82,12 @@ export default function LoginPage() {
           <Text className="text-content dark:text-content-dark text-4xl font-semibold">OnTime Punch Face</Text>
         </View>
       </View>
-      <View className="w-[80%]">
+      <View className="w-[80%] max-w-md gap-4">
+        {sessionExpired && (
+          <Text className="text-warning-text dark:text-warning-text-dark text-center text-base font-medium">
+            {t('login.sessionExpired')}
+          </Text>
+        )}
         <TouchableOpacity
           className={cx('rounded-element flex flex-row items-center justify-center gap-2 p-4', {
             'bg-accent dark:bg-accent-dark': !isLoggingIn,

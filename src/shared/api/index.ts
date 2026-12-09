@@ -1,9 +1,14 @@
 import { PagedModel } from '@/shared/api/common.dto';
 import delay from '@/utils/delay';
 
-import ky from 'ky';
+import ky, { HTTPError } from 'ky';
 
 const API_HOST = process.env.EXPO_PUBLIC_API_HOST || '';
+
+export interface ApiError extends Error {
+  status?: number;
+  detail?: string;
+}
 
 export function generateAuthHeader(accessToken: string) {
   return {
@@ -16,6 +21,21 @@ const index = ky.extend({
   hooks: {
     beforeRequest: [],
     afterResponse: [({ request, options, response }) => {}],
+    beforeError: [
+      // 서버 오류 본문(ProblemDetail / FastAPI {detail})의 문구와 상태 코드를 error 에 붙여 화면이 읽을 수 있게 한다
+      ({ error }) => {
+        if (error instanceof HTTPError) {
+          const detail = (error.data as { detail?: unknown } | undefined)?.detail;
+
+          Object.assign(error, {
+            status: error.response.status,
+            detail: typeof detail === 'string' ? detail : undefined,
+          });
+        }
+
+        return error;
+      },
+    ],
   },
 });
 
