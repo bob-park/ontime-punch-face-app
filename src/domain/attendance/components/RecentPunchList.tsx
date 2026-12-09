@@ -47,7 +47,7 @@ export default function RecentPunchList({ limit }: Readonly<{ limit?: number }>)
               key={`${item.userUniqueId}-${item.at}-${item.kind}`}
               className={`flex flex-row items-center gap-3 py-3 ${index > 0 ? 'border-divider/50 dark:border-divider-dark/50 border-t' : ''}`}
             >
-              <UserAvatar userUniqueId={item.userUniqueId} />
+              <UserAvatar userUniqueId={item.userUniqueId} name={item.username} />
               <View className="flex-1">
                 <Text className="text-content dark:text-content-dark text-base font-semibold" numberOfLines={1}>
                   {item.username}

@@ -56,7 +56,10 @@
     "unregistered": "Unregistered face · not recorded",
     "noClockInToday": "No clock-in record today",
     "failed": "Couldn't record",
-    "back": "Tap anywhere to go back"
+    "back": "Tap anywhere to go back",
+    "expectedLeave": "expected leave {{time}}",
+    "earlyLeave": "{{minutes}} min before expected {{time}}",
+    "earlyLeaveStamp": "Early leave"
   },
   "faces": {
     "users": "Users",

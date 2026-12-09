@@ -7,14 +7,18 @@ import Animated, {
   useReducedMotion,
   useSharedValue,
   withDelay,
+  withSequence,
   withTiming,
 } from 'react-native-reanimated';
 
+import { Ionicons } from '@expo/vector-icons';
+
 import UserAvatar from '@/shared/components/avatar/UserAvatar';
 import dayjs from '@/shared/dayjs';
-import { NO_CLOCK_IN_TODAY, type PunchKind, type PunchOutcome } from '@/utils/punch';
+import { NO_CLOCK_IN_TODAY, type PunchKind, type PunchOutcome, earlyLeaveMinutes } from '@/utils/punch';
 
 import cx from 'classnames';
+import { useColorScheme } from 'nativewind';
 import { useTranslation } from 'react-i18next';
 
 const STAGGER_MS = 250;
@@ -32,9 +36,14 @@ interface PunchOutcomeCardProps {
 export default function PunchOutcomeCard({ outcome, name, kind, at, index }: Readonly<PunchOutcomeCardProps>) {
   // hooks
   const { t } = useTranslation();
+  const { colorScheme } = useColorScheme();
   const reducedMotion = useReducedMotion();
   const enter = useSharedValue(reducedMotion ? 1 : 0);
   const stamp = useSharedValue(reducedMotion ? 1 : 0);
+  const shake = useSharedValue(0);
+
+  const earlyMinutes = earlyLeaveMinutes(outcome);
+  const early = earlyMinutes > 0;
 
   // useEffect
   useEffect(() => {
@@ -44,11 +53,19 @@ export default function PunchOutcomeCard({ outcome, name, kind, at, index }: Rea
 
     enter.value = withDelay(index * STAGGER_MS, withTiming(1, { duration: 300, easing: STAMP_EASING }));
     stamp.value = withDelay(index * STAGGER_MS + 200, withTiming(1, { duration: STAMP_MS, easing: STAMP_EASING }));
+
+    if (early) {
+      // 조기 퇴근: 도장이 찍힌 뒤 카드가 좌우로 한 번 흔들린다
+      shake.value = withDelay(
+        index * STAGGER_MS + 200 + STAMP_MS,
+        withSequence(...[-8, 8, -6, 6, -3, 0].map((x) => withTiming(x, { duration: 70 }))),
+      );
+    }
   }, []);
 
   const cardStyle = useAnimatedStyle(() => ({
     opacity: enter.value,
-    transform: [{ translateY: (1 - enter.value) * 30 }],
+    transform: [{ translateY: (1 - enter.value) * 30 }, { translateX: shake.value }],
   }));
   const stampStyle = useAnimatedStyle(() => ({
     opacity: stamp.value,
@@ -59,8 +76,16 @@ export default function PunchOutcomeCard({ outcome, name, kind, at, index }: Rea
   const unregistered = outcome.status === 'unregistered';
   const punchLabel = t(kind === 'IN' ? 'punch.in' : 'punch.out');
 
+  const time = (value: string) => dayjs(value).format('HH:mm');
+  const recordedOutcome = outcome.status === 'recorded' ? outcome : undefined;
+  const leaveAt = recordedOutcome?.leaveWorkAt;
+
   const message = recorded
-    ? `${dayjs(at).format('HH:mm')} ${punchLabel}`
+    ? early && leaveAt
+      ? `${time(recordedOutcome?.clockOutTime ?? at)} ${punchLabel} · ${t('result.earlyLeave', { time: time(leaveAt), minutes: earlyMinutes })}`
+      : kind === 'IN' && leaveAt
+        ? `${time(at)} ${punchLabel} · ${t('result.expectedLeave', { time: time(leaveAt) })}`
+        : `${time(at)} ${punchLabel}`
     : unregistered
       ? t('result.unregistered')
       : outcome.status === 'failed' && outcome.reason === NO_CLOCK_IN_TODAY
@@ -71,31 +96,54 @@ export default function PunchOutcomeCard({ outcome, name, kind, at, index }: Rea
 
   return (
     <Animated.View
-      className="bg-surface dark:bg-surface-dark rounded-container flex flex-row items-center gap-4 p-5"
+      className={cx('rounded-container flex flex-row items-center gap-4 p-5', {
+        'bg-surface dark:bg-surface-dark': !early,
+        'bg-warning-muted dark:bg-warning-muted-dark': early,
+      })}
       style={cardStyle}
     >
-      <UserAvatar userUniqueId={unregistered ? undefined : outcome.face.userUniqueId} size={52} />
+      <UserAvatar
+        userUniqueId={unregistered ? undefined : outcome.face.userUniqueId}
+        name={unregistered ? '?' : name}
+        size={52}
+      />
       <View className="flex-1">
         <Text className="text-content dark:text-content-dark text-xl font-semibold" numberOfLines={1}>
           {unregistered ? t('result.unregisteredTag') : (name ?? outcome.face.userUniqueId)}
         </Text>
         <Text
           className={cx('text-base', {
-            'text-content-secondary dark:text-content-secondary-dark': recorded,
+            'text-content-secondary dark:text-content-secondary-dark': recorded && !early,
+            'text-warning-text dark:text-warning-text-dark font-semibold': early,
             'text-warning-text dark:text-warning-text-dark': unregistered,
             'text-error-text dark:text-error-text-dark': outcome.status === 'failed',
           })}
           numberOfLines={2}
         >
+          {early && (
+            <>
+              <Ionicons name="warning-outline" size={16} color={colorScheme === 'dark' ? '#eec448' : '#836700'} />{' '}
+            </>
+          )}
           {message}
         </Text>
       </View>
       {recorded && (
         <Animated.View
-          className="border-success dark:border-success-dark rounded-xl border-[3px] px-3 py-1"
+          className={cx('rounded-xl border-[3px] px-3 py-1', {
+            'border-success dark:border-success-dark': !early,
+            'border-warning-text dark:border-warning-text-dark': early,
+          })}
           style={stampStyle}
         >
-          <Text className="text-success dark:text-success-dark text-xl font-bold">{punchLabel}</Text>
+          <Text
+            className={cx('text-xl font-bold', {
+              'text-success dark:text-success-dark': !early,
+              'text-warning-text dark:text-warning-text-dark': early,
+            })}
+          >
+            {early ? t('result.earlyLeaveStamp') : punchLabel}
+          </Text>
         </Animated.View>
       )}
     </Animated.View>

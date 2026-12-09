@@ -1,21 +1,46 @@
-import { View } from 'react-native';
+import { useState } from 'react';
+
+import { Text, View } from 'react-native';
 
 import { Image } from 'expo-image';
 
 import { getUserAvatarUrl } from '@/domain/users/apis/users';
 
-export default function UserAvatar({ userUniqueId, size = 40 }: Readonly<{ userUniqueId?: string; size?: number }>) {
+interface UserAvatarProps {
+  userUniqueId?: string;
+  /** 아바타 사진이 없을 때 첫 글자를 보여 줄 이름 */
+  name?: string;
+  size?: number;
+}
+
+export default function UserAvatar({ userUniqueId, name, size = 40 }: Readonly<UserAvatarProps>) {
+  // state
+  const [loadedId, setLoadedId] = useState<string>();
+
+  const initial = [...(name?.trim() ?? '')][0]?.toUpperCase();
+
   return (
     <View
-      className="bg-accent-muted dark:bg-accent-muted-dark overflow-hidden rounded-full"
+      className="bg-accent-muted dark:bg-accent-muted-dark items-center justify-center overflow-hidden rounded-full"
       style={{ width: size, height: size }}
     >
+      {/* 사진이 없거나 불러오지 못하면 이름 첫 글자가 기본 아바타가 된다 */}
+      {initial && loadedId !== userUniqueId && (
+        <Text
+          className="text-content dark:text-content-dark font-semibold"
+          style={{ fontSize: size * 0.42 }}
+          accessible={false}
+        >
+          {initial}
+        </Text>
+      )}
       {userUniqueId && (
         <Image
-          style={{ width: size, height: size }}
+          style={{ position: 'absolute', width: size, height: size }}
           source={{ uri: getUserAvatarUrl(userUniqueId) }}
           contentFit="cover"
           accessible={false}
+          onLoad={() => setLoadedId(userUniqueId)}
         />
       )}
     </View>

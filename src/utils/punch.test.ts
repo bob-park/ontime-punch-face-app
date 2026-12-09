@@ -5,6 +5,7 @@ import {
   type PunchApi,
   type RecognizedFace,
   UNREGISTERED,
+  earlyLeaveMinutes,
   errorReason,
   isEarlyLeave,
   pickTodayRecordId,
@@ -169,4 +170,15 @@ test('soundFor: 조기 퇴근이 한 명이라도 있으면 경고음', () => {
     ]),
     'warning',
   );
+});
+
+test('earlyLeaveMinutes: 이른 만큼을 분으로 올림하고, 이르지 않으면 0', () => {
+  const recorded = (leaveWorkAt?: string, clockOutTime?: string) =>
+    ({ face: face(A), status: 'recorded', leaveWorkAt, clockOutTime }) as const;
+
+  assert.equal(earlyLeaveMinutes(recorded('2026-12-09T18:00:00', '2026-12-09T17:20:00')), 40);
+  assert.equal(earlyLeaveMinutes(recorded('2026-12-09T18:00:00', '2026-12-09T17:59:30')), 1);
+  assert.equal(earlyLeaveMinutes(recorded('2026-12-09T18:00:00', '2026-12-09T18:00:00')), 0);
+  assert.equal(earlyLeaveMinutes(recorded('2026-12-09T18:00:00')), 0);
+  assert.equal(earlyLeaveMinutes({ face: face(UNREGISTERED), status: 'unregistered' }), 0);
 });

@@ -109,7 +109,7 @@ export default function FaceCapture() {
             {t('faces.preview.target')}
           </Text>
           <View className="flex-row items-center gap-3">
-            <UserAvatar userUniqueId={userId} size={48} />
+            <UserAvatar userUniqueId={userId} name={user?.username} size={48} />
             <View className="flex-1">
               <Text className="text-content dark:text-content-dark text-xl font-semibold" numberOfLines={1}>
                 {user?.username ?? ' '}

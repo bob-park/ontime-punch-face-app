@@ -91,13 +91,19 @@ export function recordPunches(
   );
 }
 
-/** 실제 퇴근 시간이 퇴근 예상 시간보다 이르면 참. 값이 없거나 읽을 수 없으면 경고하지 않는다. */
-export function isEarlyLeave(outcome: PunchOutcome): boolean {
+/** 실제 퇴근 시간이 퇴근 예상 시간보다 몇 분 이른지(올림). 이르지 않거나 값이 없거나 읽을 수 없으면 0. */
+export function earlyLeaveMinutes(outcome: PunchOutcome): number {
   if (outcome.status !== 'recorded' || !outcome.leaveWorkAt || !outcome.clockOutTime) {
-    return false;
+    return 0;
   }
 
-  return new Date(outcome.clockOutTime).getTime() < new Date(outcome.leaveWorkAt).getTime();
+  const early = new Date(outcome.leaveWorkAt).getTime() - new Date(outcome.clockOutTime).getTime();
+
+  return early > 0 ? Math.ceil(early / 60_000) : 0;
+}
+
+export function isEarlyLeave(outcome: PunchOutcome): boolean {
+  return earlyLeaveMinutes(outcome) > 0;
 }
 
 export function soundFor(outcomes: PunchOutcome[]): 'success' | 'warning' | 'failure' {

@@ -40,7 +40,7 @@ export default function Info() {
             'flex-[0.8]': wide,
           })}
         >
-          <UserAvatar userUniqueId={userinfo?.sub} size={72} />
+          <UserAvatar userUniqueId={userinfo?.sub} name={userinfo?.name} size={72} />
           <Text className="text-content dark:text-content-dark text-2xl font-semibold" numberOfLines={1}>
             {userinfo?.name}
           </Text>

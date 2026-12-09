@@ -38,7 +38,7 @@ export default function Forbidden() {
         </View>
 
         <View className="bg-body dark:bg-body-dark rounded-element w-full flex-row items-center gap-3 p-3">
-          <UserAvatar userUniqueId={userinfo?.sub} />
+          <UserAvatar userUniqueId={userinfo?.sub} name={userinfo?.name} />
           <View className="flex-1">
             <Text className="text-content dark:text-content-dark text-base font-semibold" numberOfLines={1}>
               {userinfo?.name} · {userinfo?.userId}

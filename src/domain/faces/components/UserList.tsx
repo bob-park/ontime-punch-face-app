@@ -35,7 +35,7 @@ const UserItem = ({
       accessibilityState={{ selected }}
       onPress={onPress}
     >
-      <UserAvatar userUniqueId={user.id} />
+      <UserAvatar userUniqueId={user.id} name={user.username} />
       <View className="flex-1">
         <Text className="text-content dark:text-content-dark text-base font-semibold" numberOfLines={1}>
           {user.username}

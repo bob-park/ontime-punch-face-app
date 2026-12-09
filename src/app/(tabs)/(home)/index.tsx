@@ -68,7 +68,7 @@ export default function Home() {
         </View>
       </View>
       <View className="bg-surface dark:bg-surface-dark rounded-container flex flex-row items-center gap-3 p-5">
-        <UserAvatar userUniqueId={userinfo?.sub} />
+        <UserAvatar userUniqueId={userinfo?.sub} name={userinfo?.name} />
         <View className="flex-1">
           <Text className="text-content-secondary dark:text-content-secondary-dark text-sm font-medium">
             {t('home.account')}
