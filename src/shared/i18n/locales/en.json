@@ -1,8 +1,11 @@
 {
   "tabs": {
-    "home": "Home",
-    "schedule": "Schedule",
-    "notification": "Notifications",
+    "home": "Punch",
+    "faces": "Faces",
     "profile": "Profile"
+  },
+  "login": {
+    "button": "Log in",
+    "loading": "Logging in"
   }
 }

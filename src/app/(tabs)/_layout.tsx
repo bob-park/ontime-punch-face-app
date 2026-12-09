@@ -33,25 +33,16 @@ export default function TabLayout() {
         options={{
           title: t('tabs.home'),
           tabBarIcon: ({ focused, color, size }) => (
-            <Ionicons name={focused ? 'home' : 'home-outline'} size={size} color={color as string} />
+            <Ionicons name={focused ? 'time' : 'time-outline'} size={size} color={color as string} />
           ),
         }}
       />
       <Tabs.Screen
-        name="schedule"
+        name="faces"
         options={{
-          title: t('tabs.schedule'),
+          title: t('tabs.faces'),
           tabBarIcon: ({ focused, color, size }) => (
-            <Ionicons name={focused ? 'calendar' : 'calendar-outline'} size={size} color={color as string} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="notification"
-        options={{
-          title: t('tabs.notification'),
-          tabBarIcon: ({ focused, color, size }) => (
-            <Ionicons name={focused ? 'notifications' : 'notifications-outline'} size={size} color={color as string} />
+            <Ionicons name={focused ? 'scan' : 'scan-outline'} size={size} color={color as string} />
           ),
         }}
       />

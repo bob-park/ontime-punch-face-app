@@ -4,24 +4,23 @@ import { version } from './package.json';
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
-  name: 'template-expo-app',
-  slug: 'template-expo-app',
+  name: 'OnTime Punch Face',
+  slug: 'ontime-punch-face-app',
   version,
-  orientation: 'portrait',
+  orientation: 'default',
   icon: './assets/images/icon.png',
-  scheme: 'templateexpoapp',
+  scheme: 'ontimepunchface',
   userInterfaceStyle: 'automatic',
   ios: {
     supportsTablet: true,
     icon: './assets/expo.icon',
-    bundleIdentifier: 'com.bobpark.template-expo-app',
+    bundleIdentifier: 'org.bobpark.ontime-punch-face-app',
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
-      UIBackgroundModes: ['remote-notification'],
     },
   },
   android: {
-    package: 'org.bobpark.templateexpoapp',
+    package: 'org.bobpark.ontimepunchfaceapp',
     adaptiveIcon: {
       backgroundColor: '#E6F4FE',
       foregroundImage: './assets/images/android-icon-foreground.png',
@@ -30,7 +29,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     },
     permissions: ['android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION'],
     predictiveBackGestureEnabled: false,
-    googleServicesFile: './google-services.json',
   },
   web: {
     output: 'static',
@@ -70,19 +68,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         },
       },
     ],
-    [
-      'expo-notifications',
-      {
-        icon: './assets/images/icon.png',
-        enableBackgroundRemoteNotifications: true,
-      },
-    ],
-    [
-      'expo-audio',
-      {
-        microphonePermission: 'Allow $(PRODUCT_NAME) to access your microphone.',
-      },
-    ],
+    'expo-audio',
     'expo-font',
     'expo-secure-store',
     'expo-asset',

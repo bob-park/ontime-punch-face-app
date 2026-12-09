@@ -1,7 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { NotificationState } from '@/domain/notifications/store/notifications.state';
-import createNotificationSlice from '@/domain/notifications/store/slice';
 import createThemeSlice from '@/domain/theme/store/slice';
 import { ThemeState } from '@/domain/theme/store/theme.state';
 import createUserSlice from '@/domain/users/store/slice';
@@ -19,20 +17,18 @@ export const useStore = create<BoundState>()(
       immer((...a) => ({
         ...createUserSlice(...a),
         ...createThemeSlice(...a),
-        ...createNotificationSlice(...a),
       })),
       {
-        name: 'template-expo-app',
+        name: 'ontime-punch-face-app',
         storage: createJSONStorage(() => AsyncStorage),
-        partialize: (state): { userinfo?: UserInfo; themePreference?: ThemePreference; userProviderId?: string } => ({
+        partialize: (state): { userinfo?: UserInfo; themePreference?: ThemePreference } => ({
           userinfo: state.userinfo,
           themePreference: state.themePreference,
-          userProviderId: state.userProviderId,
         }),
       },
     ),
-    { name: 'template-expo-app', enabled: process.env.NODE_ENV !== 'production' },
+    { name: 'ontime-punch-face-app', enabled: process.env.NODE_ENV !== 'production' },
   ),
 );
 
-export type BoundState = UserState & ThemeState & NotificationState;
+export type BoundState = UserState & ThemeState;

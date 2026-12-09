@@ -7,7 +7,6 @@ import '@/app/global.css';
 import AnimateAppLoader from '@/shared/loaders/app/AnimateAppLoader';
 import AuthProvider, { AuthContext } from '@/shared/providers/auth/AuthProvider';
 import I18nProvider from '@/shared/providers/i18n/I18nProvider';
-import NotificationProvider from '@/shared/providers/notification/NotificationProvider';
 import RQProvider from '@/shared/providers/queries/RQProvider';
 import ThemeProvider from '@/shared/providers/theme/ThemeProvider';
 
@@ -49,12 +48,10 @@ export default function RootLayout() {
       <I18nProvider>
         <RQProvider>
           <AuthProvider>
-            <NotificationProvider>
-              <AnimateAppLoader>
-                <StatusBar style="auto" animated />
-                <RootStackLayout />
-              </AnimateAppLoader>
-            </NotificationProvider>
+            <AnimateAppLoader>
+              <StatusBar style="auto" animated />
+              <RootStackLayout />
+            </AnimateAppLoader>
           </AuthProvider>
         </RQProvider>
       </I18nProvider>

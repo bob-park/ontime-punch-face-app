@@ -1,6 +1,6 @@
-# template-expo-app
+# OnTime Punch Face
 
-Expo (React Native) 기반 앱 템플릿 프로젝트입니다. OAuth2 인증, 푸시 알림, 다크 모드 테마, 다국어(i18n), 애니메이션 스플래시 스크린이 사전 구성되어 있습니다.
+출입구 공용 태블릿용 출퇴근 앱입니다. 출근/퇴근 버튼을 누르면 카메라가 얼굴을 감지해 자동으로 촬영하고, 인식된 사람의 출퇴근을 위치와 함께 기록합니다. 매니저 이상 계정으로 로그인해 사용하며, 사용자별 얼굴 등록도 앱에서 관리합니다.
 
 ## 기술 스택
 
@@ -11,7 +11,6 @@ Expo (React Native) 기반 앱 템플릿 프로젝트입니다. OAuth2 인증, �
 - **Client State**: [zustand](https://zustand.docs.pmnd.rs) v5 (slice 패턴, `immer`)
 - **HTTP**: [ky](https://github.com/sindresorhus/ky)
 - **Storage**: `expo-secure-store`, `@react-native-async-storage/async-storage`
-- **Notifications**: `expo-notifications`
 - **i18n**: `i18next` v26, `react-i18next` v17, `expo-localization`
 - **Animation**: `lottie-react-native` v7, `@lottiefiles/dotlottie-react`, `react-native-reanimated` v4 (`react-native-worklets`)
 - **Date**: `dayjs` (한국어 로케일, duration/relativeTime 플러그인)

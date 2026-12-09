@@ -1,8 +1,11 @@
 {
   "tabs": {
-    "home": "홈",
-    "schedule": "일정",
-    "notification": "공지",
-    "profile": "내 정보"
+    "home": "출퇴근",
+    "faces": "얼굴 등록",
+    "profile": "프로필"
+  },
+  "login": {
+    "button": "로그인",
+    "loading": "로그인 중"
   }
 }
