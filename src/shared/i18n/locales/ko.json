@@ -98,5 +98,10 @@
     "themeDark": "다크",
     "themeSystem": "시스템",
     "version": "앱 버전"
+  },
+  "clock": {
+    "morning": "좋은 아침이에요",
+    "afternoon": "좋은 오후예요",
+    "evening": "수고하셨어요"
   }
 }

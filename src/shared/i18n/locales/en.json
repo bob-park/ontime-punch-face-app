@@ -98,5 +98,10 @@
     "themeDark": "Dark",
     "themeSystem": "System",
     "version": "App version"
+  },
+  "clock": {
+    "morning": "Good morning",
+    "afternoon": "Good afternoon",
+    "evening": "Good evening"
   }
 }
