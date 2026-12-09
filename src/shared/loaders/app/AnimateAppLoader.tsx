@@ -4,11 +4,10 @@ import { Animated, Text, View } from 'react-native';
 
 import * as SplashScreen from 'expo-splash-screen';
 
-import SplashLottie from '@/assets/lotties/splash-lottie.json';
+import AppLogo from '@/shared/components/logo/AppLogo';
 import delay from '@/utils/delay';
 
 import cx from 'classnames';
-import LottieView from 'lottie-react-native';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -38,10 +37,10 @@ function AnimatedSplashScreen({ children }: Readonly<{ children: React.ReactNode
           style={{ opacity: animation }}
           pointerEvents="none"
         >
-          <LottieView style={{ width: 150, height: 150 }} source={SplashLottie} autoPlay loop />
+          <AppLogo />
 
           <View className="">
-            <Text className="text-content dark:text-content-dark text-4xl font-semibold">Template</Text>
+            <Text className="text-content dark:text-content-dark text-4xl font-semibold">OnTime Punch Face</Text>
           </View>
         </Animated.View>
       )}

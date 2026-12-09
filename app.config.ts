@@ -23,7 +23,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     package: 'org.bobpark.ontimepunchfaceapp',
     adaptiveIcon: {
-      backgroundColor: '#E6F4FE',
+      backgroundColor: '#1b1b1b',
       foregroundImage: './assets/images/android-icon-foreground.png',
       backgroundImage: './assets/images/android-icon-background.png',
       monochromeImage: './assets/images/android-icon-monochrome.png',
@@ -45,11 +45,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-splash-screen',
       {
-        backgroundColor: '#208AEF',
-        android: {
-          image: './assets/images/splash-icon.png',
-          imageWidth: 76,
-        },
+        backgroundColor: '#1b1b1b',
+        image: './assets/images/splash-icon.png',
+        imageWidth: 120,
       },
     ],
     [
