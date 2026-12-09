@@ -1,6 +1,6 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
-import { Text, TouchableOpacity, View } from 'react-native';
+import { PanResponder, Text, TouchableOpacity, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -46,6 +46,50 @@ export default function FloatingTabBar({
     stretch.value = withSequence(withTiming(1.18, { duration: 140 }), withSpring(1, { damping: 12, stiffness: 200 }));
   }, [state.index]);
 
+  // 탭 바 위에서 가로로 끌면 선택 표시가 손가락을 따라오고, 놓은 자리에서 가장 가까운 탭이 선택된다
+  const barRef = useRef<React.ComponentRef<typeof View>>(null);
+  const barXRef = useRef<number>(0);
+  const step = ITEM_WIDTH + GAP;
+  const maxOffset = (state.routes.length - 1) * step;
+
+  const handleSelect = (index: number) => {
+    const route = state.routes[index];
+    const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+
+    if (state.index !== index && !event.defaultPrevented) {
+      navigateToTab(route.key);
+    }
+  };
+
+  const offsetAt = (pageX: number) =>
+    Math.min(Math.max(pageX - barXRef.current - PADDING - ITEM_WIDTH / 2, 0), maxOffset);
+
+  const handleDragEnd = (pageX: number) => {
+    const index = Math.round(offsetAt(pageX) / step);
+
+    stretch.value = withSpring(1, { damping: 12, stiffness: 200 });
+    offset.value = withSpring(index * step, { damping: 18, stiffness: 220, mass: 0.9 });
+    handleSelect(index);
+  };
+
+  const panResponder = PanResponder.create({
+    // 살짝 누르는 것은 탭 버튼이 받도록, 가로로 움직이기 시작했을 때만 끌기로 본다
+    onMoveShouldSetPanResponder: (_, gesture) =>
+      Math.abs(gesture.dx) > 8 && Math.abs(gesture.dx) > Math.abs(gesture.dy),
+    onPanResponderGrant: (_, gesture) => {
+      barRef.current?.measureInWindow((x: number) => {
+        barXRef.current = x;
+        offset.value = offsetAt(gesture.moveX || gesture.x0);
+      });
+      stretch.value = withTiming(1.12, { duration: 120 });
+    },
+    onPanResponderMove: (_, gesture) => {
+      offset.value = offsetAt(gesture.moveX);
+    },
+    onPanResponderRelease: (_, gesture) => handleDragEnd(gesture.moveX),
+    onPanResponderTerminate: (_, gesture) => handleDragEnd(gesture.moveX),
+  });
+
   const indicatorStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: offset.value }, { scaleX: stretch.value }, { scaleY: 2 - stretch.value }],
   }));
@@ -56,67 +100,61 @@ export default function FloatingTabBar({
       style={{ bottom: Math.max(insets.bottom, 16) }}
       pointerEvents="box-none"
     >
-      <GlassView
-        glassEffectStyle="regular"
-        colorScheme={isDark ? 'dark' : 'light'}
-        isInteractive
-        style={[
-          { flexDirection: 'row', gap: 4, padding: 6, borderRadius: 999 },
-          // Liquid Glass 는 iOS 26+ 만 된다. Android 와 이전 iOS 는 같은 모양의 반투명 면으로 대신한다.
-          !glass && {
-            backgroundColor: isDark ? '#262626f2' : '#fffffff2',
-            borderWidth: 1,
-            borderColor: isDark ? '#525252' : '#ffffff',
-            boxShadow: '0 6px 24px rgba(0, 0, 0, 0.12)',
-          },
-        ]}
-      >
-        <Animated.View
-          pointerEvents="none"
+      <View ref={barRef} {...panResponder.panHandlers}>
+        <GlassView
+          glassEffectStyle="regular"
+          colorScheme={isDark ? 'dark' : 'light'}
+          isInteractive
           style={[
-            {
-              position: 'absolute',
-              left: PADDING,
-              top: PADDING,
-              width: ITEM_WIDTH,
-              height: ITEM_HEIGHT,
-              borderRadius: ITEM_HEIGHT / 2,
-              backgroundColor: isDark ? '#ffffff1f' : '#0000000f',
+            { flexDirection: 'row', gap: 4, padding: 6, borderRadius: 999 },
+            // Liquid Glass 는 iOS 26+ 만 된다. Android 와 이전 iOS 는 같은 모양의 반투명 면으로 대신한다.
+            !glass && {
+              backgroundColor: isDark ? '#262626f2' : '#fffffff2',
+              borderWidth: 1,
+              borderColor: isDark ? '#525252' : '#ffffff',
+              boxShadow: '0 6px 24px rgba(0, 0, 0, 0.12)',
             },
-            indicatorStyle,
           ]}
-        />
-        {state.routes.map((route, index) => {
-          const { options } = descriptors[route.key];
-          const focused = state.index === index;
-          const color = focused ? (isDark ? '#f1f1f1' : '#1b1b1b') : isDark ? '#9e9e9e' : '#6a6a6a';
+        >
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              {
+                position: 'absolute',
+                left: PADDING,
+                top: PADDING,
+                width: ITEM_WIDTH,
+                height: ITEM_HEIGHT,
+                borderRadius: ITEM_HEIGHT / 2,
+                backgroundColor: isDark ? '#ffffff1f' : '#0000000f',
+              },
+              indicatorStyle,
+            ]}
+          />
+          {state.routes.map((route, index) => {
+            const { options } = descriptors[route.key];
+            const focused = state.index === index;
+            const color = focused ? (isDark ? '#f1f1f1' : '#1b1b1b') : isDark ? '#9e9e9e' : '#6a6a6a';
 
-          const handlePress = () => {
-            const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-
-            if (!focused && !event.defaultPrevented) {
-              navigateToTab(route.key);
-            }
-          };
-
-          return (
-            <TouchableOpacity
-              key={route.key}
-              className="items-center justify-center gap-0.5 rounded-full"
-              style={{ width: ITEM_WIDTH, height: ITEM_HEIGHT }}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: focused }}
-              accessibilityLabel={options.title}
-              onPress={handlePress}
-            >
-              {options.tabBarIcon?.({ focused, color, size: 24 })}
-              <Text className={cx('text-xs', focused ? 'font-semibold' : 'font-medium')} style={{ color }}>
-                {options.title}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </GlassView>
+            return (
+              <TouchableOpacity
+                key={route.key}
+                className="items-center justify-center gap-0.5 rounded-full"
+                style={{ width: ITEM_WIDTH, height: ITEM_HEIGHT }}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: focused }}
+                accessibilityLabel={options.title}
+                onPress={() => handleSelect(index)}
+              >
+                {options.tabBarIcon?.({ focused, color, size: 24 })}
+                <Text className={cx('text-xs', focused ? 'font-semibold' : 'font-medium')} style={{ color }}>
+                  {options.title}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </GlassView>
+      </View>
     </View>
   );
 }
