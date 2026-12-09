@@ -20,9 +20,11 @@ const ITEM_HEIGHT = 56;
 const GAP = 4;
 const PADDING = 6;
 // 선택 표시가 탭 바 밖으로 나가지 않게 한다: 목표 지점을 지나쳐 튀지 않고(overshootClamping),
-// 늘어나는 폭도 양옆 여백(PADDING) 안에 머문다
+// 늘어날 때는 바 가장자리 쪽이 막히면 안쪽으로만 늘어난다
 const SLIDE_SPRING = { damping: 18, stiffness: 220, mass: 0.9, overshootClamping: true };
-const MAX_STRETCH = 1 + (2 * PADDING - 2) / ITEM_WIDTH;
+const MAX_STRETCH = 1.18;
+// 선택 표시와 바 가장자리 사이에 항상 남기는 틈
+const EDGE_MARGIN = 2;
 
 /**
  * iPad·Android 용 아래에 떠 있는 탭 바. iPadOS 18+ 의 네이티브 탭(UITabBarController)은 넓은 화면에서 항상 위에 뜨고
@@ -107,9 +109,21 @@ export default function FloatingTabBar({
     },
   });
 
-  const indicatorStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: offset.value }, { scaleX: stretch.value }, { scaleY: 2 - stretch.value }],
-  }));
+  const indicatorStyle = useAnimatedStyle(() => {
+    // 가운데를 기준으로 늘어나면 양 끝 탭에서는 바 밖으로 나간다. 넘치는 만큼 안쪽으로 밀어 준다
+    const extra = (ITEM_WIDTH * (stretch.value - 1)) / 2;
+    const room = PADDING - EDGE_MARGIN;
+    const pushRight = Math.max(0, extra - room - offset.value);
+    const pushLeft = Math.max(0, offset.value + extra - room - maxOffset);
+
+    return {
+      transform: [
+        { translateX: offset.value + pushRight - pushLeft },
+        { scaleX: stretch.value },
+        { scaleY: 2 - stretch.value },
+      ],
+    };
+  });
 
   return (
     <View
