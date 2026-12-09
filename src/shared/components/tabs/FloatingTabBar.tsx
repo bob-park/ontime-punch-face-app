@@ -40,9 +40,17 @@ export default function FloatingTabBar({
   // 선택 표시(물방울): 누른 탭으로 스프링처럼 미끄러지고, 움직이는 동안 가로로 살짝 늘어났다 돌아온다
   const offset = useSharedValue(state.index * (ITEM_WIDTH + GAP));
   const stretch = useSharedValue(1);
+  const draggedRef = useRef<boolean>(false);
 
   useEffect(() => {
     offset.value = withSpring(state.index * (ITEM_WIDTH + GAP), { damping: 18, stiffness: 220, mass: 0.9 });
+
+    // 끌어서 옮긴 경우에는 모양을 바꾸지 않는다. 눌러서 옮길 때만 살짝 늘어났다 돌아온다
+    if (draggedRef.current) {
+      draggedRef.current = false;
+      return;
+    }
+
     stretch.value = withSequence(withTiming(1.18, { duration: 140 }), withSpring(1, { damping: 12, stiffness: 200 }));
   }, [state.index]);
 
@@ -67,7 +75,7 @@ export default function FloatingTabBar({
   const handleDragEnd = (pageX: number) => {
     const index = Math.round(offsetAt(pageX) / step);
 
-    stretch.value = withSpring(1, { damping: 12, stiffness: 200 });
+    draggedRef.current = index !== state.index;
     offset.value = withSpring(index * step, { damping: 18, stiffness: 220, mass: 0.9 });
     handleSelect(index);
   };
@@ -81,7 +89,6 @@ export default function FloatingTabBar({
         barXRef.current = x;
         offset.value = offsetAt(gesture.moveX || gesture.x0);
       });
-      stretch.value = withTiming(1.12, { duration: 120 });
     },
     onPanResponderMove: (_, gesture) => {
       offset.value = offsetAt(gesture.moveX);
