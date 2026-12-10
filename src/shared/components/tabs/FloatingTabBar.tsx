@@ -27,7 +27,7 @@ const MAX_STRETCH = 1.18;
 const EDGE_MARGIN = 2;
 
 /**
- * iPad·Android 용 아래에 떠 있는 탭 바. iPadOS 18+ 의 네이티브 탭(UITabBarController)은 넓은 화면에서 항상 위에 뜨고
+ * 모든 플랫폼(iPhone·iPad·Android)이 쓰는 아래에 떠 있는 탭 바. iPadOS 18+ 의 네이티브 탭(UITabBarController)은 넓은 화면에서 항상 위에 뜨고
  * expo-router NativeTabs 에는 아래로 내리는 옵션이 없어서 직접 그린다.
  */
 export default function FloatingTabBar({

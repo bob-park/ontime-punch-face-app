@@ -61,5 +61,5 @@ yarn-error.*
 
 ### Project ###
 .mise.toml
-.sdkmanrc
+mise.toml
 .impeccable.md
