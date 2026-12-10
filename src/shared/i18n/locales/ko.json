@@ -117,7 +117,9 @@
     "themeLight": "라이트",
     "themeDark": "다크",
     "themeSystem": "시스템",
-    "version": "앱 버전"
+    "version": "앱 버전",
+    "depthCheck": "깊이 센서로 위조 방지",
+    "depthCheckDesc": "켜면 지시 없이 깊이로 판정합니다. 끄면 고개·눈·미소 지시를 사용합니다."
   },
   "clock": {
     "dawn": "늦은 시간까지 고생 많아요",

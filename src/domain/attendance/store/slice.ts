@@ -14,6 +14,8 @@ const createAttendanceSlice: SlicePattern<AttendanceState, BoundState> = (set) =
     }),
   clearRecentPunches: () => set(() => ({ recentPunches: [] }), false, { type: 'attendance/clearRecentPunches' }),
   setLastPunch: (lastPunch) => set(() => ({ lastPunch }), false, { type: 'attendance/setLastPunch' }),
+  depthCheck: false,
+  setDepthCheck: (enabled) => set(() => ({ depthCheck: enabled }), false, { type: 'attendance/setDepthCheck' }),
 });
 
 export default createAttendanceSlice;

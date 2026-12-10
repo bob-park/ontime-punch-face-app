@@ -117,7 +117,9 @@
     "themeLight": "Light",
     "themeDark": "Dark",
     "themeSystem": "System",
-    "version": "App version"
+    "version": "App version",
+    "depthCheck": "Anti-spoofing with depth sensor",
+    "depthCheckDesc": "On: checks depth with no prompts. Off: uses head, blink and smile prompts."
   },
   "clock": {
     "dawn": "Working late — take care",
