@@ -22,14 +22,20 @@
 - Node.js — mise 로 버전 고정 (`mise.toml`)
 - Yarn 4 — [mise](https://mise.jdx.dev/) 로 버전 고정 (`mise.toml`)
 - iOS 빌드: macOS + Xcode + CocoaPods
-- Android 빌드: Android Studio + JDK 17
+- Android 빌드: Android Studio + JDK 17 — mise 로 버전 고정 (`mise.toml`, `corretto-17`)
 - (선택) [EAS CLI](https://docs.expo.dev/eas/) — 클라우드 빌드/배포 시 필요
 
 ## 설치
 
 ```bash
-# mise 로 .mise.toml 에 정의된 node / yarn 설치 (최초 1회)
+# mise 로 mise.toml 에 정의된 node / yarn / java 설치 (최초 1회)
 mise install
+
+# java 만 설치하려면
+mise install java
+
+# 설치 확인 (프로젝트 디렉토리 안에서 corretto 17 이 잡혀야 함)
+java -version
 
 # 의존성 설치
 yarn install
@@ -299,7 +305,7 @@ eas build --platform android
 ## iOS submit (반드시 Mac 및 Apple Developer 계정이 필요함)
 eas build --platform ios --profile production --local
 
-## Android (반드시 JDK 17 이하 필요함)
+## Android (반드시 JDK 17 이하 필요함 — `mise install` 로 설치)
 # Google Play Store submit
 eas build --platform android --profile production --local
 
