@@ -52,6 +52,16 @@
     "noLocation": "위치를 확인할 수 없어 기록하지 않았습니다.",
     "error": "기록하지 못했습니다. 다시 시도해 주세요."
   },
+  "liveness": {
+    "front": "정면을 봐 주세요",
+    "left": "고개를 왼쪽으로 돌려 주세요",
+    "right": "고개를 오른쪽으로 돌려 주세요",
+    "blink": "눈을 깜박여 주세요",
+    "smile": "미소를 지어 주세요",
+    "step": "{{current}} / {{total}}",
+    "failedTitle": "지시를 따라 다시 시도해 주세요",
+    "failedBody": "기록하지 않았습니다."
+  },
   "result": {
     "title": "{{count}}명 {{kind}} 기록 완료",
     "titleNone": "기록된 사람이 없습니다",

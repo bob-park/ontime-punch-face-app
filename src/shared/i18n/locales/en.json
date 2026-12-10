@@ -52,6 +52,16 @@
     "noLocation": "Location unavailable, so nothing was recorded.",
     "error": "Couldn't record. Try again."
   },
+  "liveness": {
+    "front": "Look straight ahead",
+    "left": "Turn your head to the left",
+    "right": "Turn your head to the right",
+    "blink": "Blink your eyes",
+    "smile": "Smile",
+    "step": "{{current}} / {{total}}",
+    "failedTitle": "Follow the prompts and try again",
+    "failedBody": "Nothing was recorded."
+  },
   "result": {
     "title": "{{kind}} recorded for {{count}}",
     "titleNone": "No one was recorded",

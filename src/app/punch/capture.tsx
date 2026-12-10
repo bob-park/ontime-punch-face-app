@@ -1,19 +1,23 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { Text, TouchableOpacity, View } from 'react-native';
 
+import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Ionicons } from '@expo/vector-icons';
 
+import LivenessGuide from '@/domain/attendance/components/LivenessGuide';
 import { PunchResult, usePunch } from '@/domain/attendance/queries/punch';
 import FaceCamera, { CapturedPhoto } from '@/shared/components/camera/FaceCamera';
+import type { LivenessView } from '@/shared/components/camera/FaceCamera.types';
 import { CAPTURE_IDLE_TIMEOUT_MS } from '@/shared/components/camera/constants';
 import LoadingRing from '@/shared/components/loading/LoadingRing';
 import { SafeAreaView } from '@/shared/components/safe-area/SafeAreaView';
+import usePunchSound from '@/shared/sound/usePunchSound';
 import type { PunchKind } from '@/utils/punch';
 
-import cx from 'classnames';
+import { useColorScheme } from 'nativewind';
 import { useTranslation } from 'react-i18next';
 
 const FAILURE_NOTICE_MS = 2_000;
@@ -25,33 +29,58 @@ const FAILURE_KEYS: Record<Exclude<PunchResult, 'done'>, string> = {
 };
 
 export default function PunchCapture() {
+  // ref
+  const livenessViewRef = useRef<LivenessView>(undefined);
+
   // state
   const [faceVisible, setFaceVisible] = useState<boolean>(false);
   const [captured, setCaptured] = useState<boolean>(false);
   const [failure, setFailure] = useState<Exclude<PunchResult, 'done'>>();
+  const [livenessView, setLivenessView] = useState<LivenessView>();
+  const [livenessFailed, setLivenessFailed] = useState<boolean>(false);
 
   // hooks
   const { t } = useTranslation();
+  const { colorScheme } = useColorScheme();
   const router = useRouter();
   const params = useLocalSearchParams<{ kind?: string }>();
   const kind: PunchKind = params.kind === 'OUT' ? 'OUT' : 'IN';
+  const { play } = usePunchSound();
 
   // queries
   const { punch } = usePunch();
 
   // useEffect
   useEffect(() => {
-    if (captured) {
+    if (captured || livenessFailed) {
       return;
     }
 
     const timeoutId = setTimeout(() => router.back(), CAPTURE_IDLE_TIMEOUT_MS);
 
     return () => clearTimeout(timeoutId);
-  }, [captured]);
+  }, [captured, livenessFailed]);
+
+  useEffect(() => {
+    if (!livenessFailed) {
+      return;
+    }
+
+    play('failure');
+    const timeoutId = setTimeout(() => router.back(), FAILURE_NOTICE_MS);
+
+    return () => clearTimeout(timeoutId);
+  }, [livenessFailed]);
 
   // handle
+  // active 가 false 가 되면 카메라는 onLivenessChange(undefined) 를 부르지 않으므로 여기서 지운다
+  const handleLivenessClear = () => {
+    livenessViewRef.current = undefined;
+    setLivenessView(undefined);
+  };
+
   const handleCapture = async (photo: CapturedPhoto) => {
+    handleLivenessClear();
     setCaptured(true);
 
     const result = await punch(kind, photo);
@@ -65,9 +94,35 @@ export default function PunchCapture() {
     setTimeout(() => router.back(), FAILURE_NOTICE_MS);
   };
 
+  // callback
+  const handleLivenessChange = useCallback((next: LivenessView | undefined) => {
+    const prev = livenessViewRef.current;
+
+    // 지시 하나를 통과하면 순번이 늘거나 마지막 정면 확인으로 넘어간다
+    if (prev && next && (next.index > prev.index || (next.phase === 'front' && prev.phase !== 'front'))) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    }
+
+    livenessViewRef.current = next;
+    setLivenessView(next);
+  }, []);
+
+  const handleLivenessFail = useCallback(() => {
+    livenessViewRef.current = undefined;
+    setLivenessView(undefined);
+    setLivenessFailed(true);
+  }, []);
+
   return (
     <View className="flex size-full bg-black">
-      <FaceCamera active={!captured} onFaceVisibleChange={setFaceVisible} onCapture={handleCapture} />
+      <FaceCamera
+        active={!captured && !livenessFailed}
+        liveness
+        onFaceVisibleChange={setFaceVisible}
+        onCapture={handleCapture}
+        onLivenessChange={handleLivenessChange}
+        onLivenessFail={handleLivenessFail}
+      />
 
       <SafeAreaView className="absolute inset-0" pointerEvents="box-none">
         <View className="flex flex-row items-center gap-3 p-5" pointerEvents="box-none">
@@ -85,28 +140,30 @@ export default function PunchCapture() {
           </View>
         </View>
 
-        <View className="flex-1 items-center justify-center" pointerEvents="none">
-          {!captured && (
-            <View
-              className={
-                // 얼굴이 감지되면 색뿐 아니라 굵기도 바뀐다 (색만으로 상태를 전하지 않는다)
-                cx('aspect-[3/4] h-[62%] rounded-[32px]', {
-                  'border-success-dark border-[6px]': faceVisible,
-                  'border-4 border-white/70': !faceVisible,
-                })
-              }
-            />
-          )}
-        </View>
-
-        <View className="items-center p-8" pointerEvents="none">
-          {!captured && (
-            <View className="items-center gap-1 rounded-2xl bg-black/50 px-6 py-3">
-              <Text className="text-xl font-semibold text-white">{t('capture.guide')}</Text>
-              <Text className="text-base text-white/80">{t('capture.auto')}</Text>
+        {livenessFailed && (
+          <View className="px-5" pointerEvents="none">
+            {/* 카메라 위에서도 읽히도록 불투명한 바탕 위에 오류 muted 색을 얹는다 */}
+            <View className="bg-body dark:bg-body-dark overflow-hidden rounded-2xl">
+              <View
+                className="bg-error-muted dark:bg-error-muted-dark flex-row items-center gap-4 px-5 py-4"
+                accessibilityRole="alert"
+                accessibilityLiveRegion="assertive"
+              >
+                <Ionicons name="warning" size={32} color={colorScheme === 'dark' ? '#ffaea7' : '#a81c23'} />
+                <View className="shrink gap-0.5">
+                  <Text className="text-error-text dark:text-error-text-dark text-xl font-semibold">
+                    {t('liveness.failedTitle')}
+                  </Text>
+                  <Text className="text-error-text dark:text-error-text-dark text-base">
+                    {t('liveness.failedBody')}
+                  </Text>
+                </View>
+              </View>
             </View>
-          )}
-        </View>
+          </View>
+        )}
+
+        {!captured && <LivenessGuide view={livenessView} faceVisible={faceVisible} failed={livenessFailed} />}
       </SafeAreaView>
 
       {captured && (
