@@ -118,9 +118,8 @@ src/
 │   ├── callback.tsx             # OAuth 콜백 핸들러
 │   ├── +not-found.tsx           # 404 페이지
 │   ├── global.css               # Tailwind 글로벌 스타일
-│   └── (tabs)/                  # 탭 네비게이션 그룹 (iOS: NativeTabs / Android: Tabs)
-│       ├── _layout.tsx          # 탭 바 설정 (Android)
-│       ├── _layout.ios.tsx      # 탭 바 설정 (iOS NativeTabs)
+│   └── (tabs)/                  # 탭 네비게이션 그룹 (iOS·iPad·Android 공통 JsTabs)
+│       ├── _layout.tsx          # 탭 바 설정 (JsTabs + FloatingTabBar)
 │       ├── (home)/              # 홈 화면 (_layout + index)
 │       ├── schedule/            # 스케줄 화면 (_layout + index)
 │       ├── notification/        # 알림/공지 화면 (_layout + index)

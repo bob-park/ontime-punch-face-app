@@ -7,7 +7,7 @@ import FloatingTabBar from '@/shared/components/tabs/FloatingTabBar';
 import { useColorScheme } from 'nativewind';
 import { useTranslation } from 'react-i18next';
 
-/** 아래에 떠 있는 탭 바를 쓰는 JS 탭 (Android, iPad). iPhone 은 네이티브 탭을 쓴다. */
+/** 아래에 떠 있는 탭 바를 쓰는 JS 탭. iPhone·iPad·Android 모두 같은 탭을 쓴다. */
 export default function JsTabs() {
   const { t } = useTranslation();
   const { colorScheme } = useColorScheme();
