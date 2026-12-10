@@ -58,22 +58,24 @@ export default function PunchPhoto({ punch }: Readonly<{ punch: LastPunch }>) {
                   'border-error-dark': outcome.status === 'failed',
                 })}
               />
-              <View
-                className={cx('absolute top-full mt-1 self-center rounded-lg px-2.5 py-1', {
-                  'bg-success': outcome.status === 'recorded',
-                  'bg-warning': outcome.status === 'unregistered',
-                  'bg-error': outcome.status === 'failed',
-                })}
-              >
-                <Text
-                  className={cx(
-                    'text-sm font-semibold',
-                    outcome.status === 'unregistered' ? 'text-black' : 'text-white',
-                  )}
-                  numberOfLines={1}
+              {/* 이름표가 얼굴 테두리 폭에 갇혀 잘리지 않도록, 좌우로 사진 폭만큼 넓힌 칸 가운데에 둔다 */}
+              <View className="absolute top-full mt-1 items-center" style={{ left: -view.width, right: -view.width }}>
+                <View
+                  className={cx('rounded-lg px-2.5 py-1', {
+                    'bg-success': outcome.status === 'recorded',
+                    'bg-warning': outcome.status === 'unregistered',
+                    'bg-error': outcome.status === 'failed',
+                  })}
                 >
-                  {handleLabel(outcome)}
-                </Text>
+                  <Text
+                    className={cx(
+                      'text-sm font-semibold',
+                      outcome.status === 'unregistered' ? 'text-black' : 'text-white',
+                    )}
+                  >
+                    {handleLabel(outcome)}
+                  </Text>
+                </View>
               </View>
             </View>
           );
