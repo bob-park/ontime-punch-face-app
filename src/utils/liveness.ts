@@ -32,12 +32,11 @@ export const LIVENESS = {
   FACE_JUMP_RATIO: 0.5,
 };
 
-const CHALLENGES: Challenge[] = ['left', 'right', 'blink', 'smile'];
-
+/** 반복 재생 영상이 우연히 통과하지 않도록 고개 돌리기 하나와 깜박임·미소 하나를 뽑는다. 순서도 무작위(8가지가 같은 확률) */
 export function pickChallenges(random: () => number = Math.random): [Challenge, Challenge] {
-  const first = CHALLENGES[Math.floor(random() * CHALLENGES.length)];
-  const rest = CHALLENGES.filter((c) => c !== first);
-  return [first, rest[Math.floor(random() * rest.length)]];
+  const turn: Challenge = random() < 0.5 ? 'left' : 'right';
+  const face: Challenge = random() < 0.5 ? 'blink' : 'smile';
+  return random() < 0.5 ? [turn, face] : [face, turn];
 }
 
 export function startLiveness(challenges: Challenge[], now: number): LivenessState {
@@ -83,8 +82,13 @@ export function stepLiveness(state: LivenessState, sample: FaceSample | undefine
   }
 
   const { yaw, eyeOpen, smile } = sample;
+  const challenge = state.challenges[state.index];
+  // 깜박임·미소 지시 중에 고개를 돌리면(어느 쪽이든) 바로 실패. 같은 표본의 통과보다 먼저 본다
+  if ((challenge === 'blink' || challenge === 'smile') && Math.abs(yaw) >= LIVENESS.YAW_TURN_DEG) {
+    return enter(state, 'failed', now);
+  }
   let done = false;
-  switch (state.challenges[state.index]) {
+  switch (challenge) {
     case 'left':
       if (yaw <= -LIVENESS.YAW_TURN_DEG) return enter(state, 'failed', now);
       done = yaw >= LIVENESS.YAW_TURN_DEG;

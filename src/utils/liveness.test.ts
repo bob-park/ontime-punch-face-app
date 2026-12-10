@@ -17,11 +17,22 @@ const neutral: FaceSample = { yaw: 0, eyeOpen: 0.9, smile: 0.1 };
 const toAction = (s: ReturnType<typeof startLiveness>, t: number) =>
   stepLiveness(stepLiveness(s, neutral, t), neutral, t + LIVENESS.NEUTRAL_HOLD_MS);
 
-test('pickChallenges 는 서로 다른 두 지시를 뽑는다', () => {
-  for (const r of [0, 0.3, 0.6, 0.99]) {
-    const [a, b] = pickChallenges(() => r);
-    assert.notEqual(a, b);
+test('pickChallenges 는 고개 돌리기 하나와 깜박임·미소 하나를 뽑고, 8가지 순서가 모두 나온다', () => {
+  const seen = new Set<string>();
+  // 0.25·0.75 를 세 번씩 조합해 차례로 넣는다
+  for (let i = 0; i < 8; i++) {
+    const values = [1, 2, 4].map((bit) => (Math.floor(i / bit) % 2 ? 0.75 : 0.25));
+    const pair = pickChallenges(() => values.shift() ?? 0);
+    assert.equal(pair.filter((c) => c === 'left' || c === 'right').length, 1);
+    assert.equal(pair.filter((c) => c === 'blink' || c === 'smile').length, 1);
+    seen.add(pair.join(','));
   }
+  for (const v of [0, 0.4999, 0.5, 0.9999]) {
+    const pair = pickChallenges(() => v);
+    assert.equal(pair.filter((c) => c === 'left' || c === 'right').length, 1);
+    assert.equal(pair.filter((c) => c === 'blink' || c === 'smile').length, 1);
+  }
+  assert.equal(seen.size, 8);
 });
 
 test('기준 자세가 300ms 이어져야 지시가 나온다', () => {
@@ -201,4 +212,34 @@ test('isSameFace: id 가 없으면 넓이가 2배를 넘게 바뀌면 다른 얼
 test('isSameFace: 한쪽만 id 가 있으면 상자로 본다', () => {
   assert.equal(isSameFace({ ...box, trackingId: 1 }, { ...box, x: 110 }), true);
   assert.equal(isSameFace(box, { ...box, x: 400, trackingId: 1 }), false);
+});
+
+test('깜박임 지시 중 왼쪽으로 고개를 돌리면 실패', () => {
+  const s = toAction(startLiveness(['blink', 'left'], 0), 0);
+  assert.equal(stepLiveness(s, { ...neutral, yaw: LIVENESS.YAW_TURN_DEG }, 400).phase, 'failed');
+});
+
+test('미소 지시 중 오른쪽으로 고개를 돌리면 실패', () => {
+  const s = toAction(startLiveness(['smile', 'left'], 0), 0);
+  assert.equal(stepLiveness(s, { ...neutral, yaw: -LIVENESS.YAW_TURN_DEG }, 400).phase, 'failed');
+});
+
+test('미소 지시 중 15° 정도 돌아간 것은 실패가 아니고 미소도 통과한다', () => {
+  let s = toAction(startLiveness(['smile', 'left'], 0), 0);
+  s = stepLiveness(s, { ...neutral, yaw: 15 }, 400);
+  assert.equal(s.phase, 'action');
+  s = stepLiveness(s, { ...neutral, yaw: 15, smile: 0.8 }, 450);
+  assert.deepEqual([s.index, s.phase], [1, 'neutral']);
+});
+
+test('깜박임 지시 전 기준 자세 단계에서 고개를 돌리는 것은 실패가 아니다', () => {
+  let s = startLiveness(['blink', 'left'], 0);
+  s = stepLiveness(s, { ...neutral, yaw: 30 }, 100);
+  s = stepLiveness(s, { ...neutral, yaw: -30 }, 200);
+  assert.equal(s.phase, 'neutral');
+});
+
+test('미소 지시 중 고개를 돌리며 웃으면 돌린 쪽이 이겨 실패', () => {
+  const s = toAction(startLiveness(['smile', 'left'], 0), 0);
+  assert.equal(stepLiveness(s, { ...neutral, yaw: 25, smile: 0.8 }, 400).phase, 'failed');
 });
