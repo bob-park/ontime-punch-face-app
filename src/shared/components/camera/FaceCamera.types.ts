@@ -25,4 +25,8 @@ export interface FaceCameraProps {
   onLivenessChange?: (view: LivenessView | undefined) => void;
   /** 지시 실패(제한 시간, 반대 방향). 그 뒤로는 active 가 false→true 로 바뀌기 전까지 다시 시작하지 않는다. */
   onLivenessFail?: () => void;
+  /** true 면 전면 TrueDepth 카메라로 얼굴 유지 뒤 깊이 판정이 'live' 일 때만 촬영한다. liveness 보다 우선하고 지시는 하지 않는다. */
+  depth?: boolean;
+  /** 깊이 판정이 'live' 가 아닐 때 한 번. 그 뒤로는 active 가 false→true 로 바뀌기 전까지 다시 판정·촬영하지 않는다. */
+  onDepthReject?: (verdict: 'flat' | 'unknown') => void;
 }

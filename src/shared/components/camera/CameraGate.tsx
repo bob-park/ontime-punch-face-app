@@ -5,14 +5,21 @@ import { CameraDevice, useCameraDevice, useCameraPermission } from 'react-native
 
 import { useTranslation } from 'react-i18next';
 
-/** 카메라 권한과 전면 카메라가 준비되면 children 을 그리고, 아니면 안내를 보여 준다. */
-export default function CameraGate({ children }: Readonly<{ children: (device: CameraDevice) => React.ReactNode }>) {
+import useFrontDepthDevice from './useFrontDepthDevice';
+
+/** 카메라 권한과 전면 카메라(depth 면 전면 깊이 카메라)가 준비되면 children 을 그리고, 아니면 안내를 보여 준다. */
+export default function CameraGate({
+  depth,
+  children,
+}: Readonly<{ depth?: boolean; children: (device: CameraDevice) => React.ReactNode }>) {
   // state
   const [requested, setRequested] = useState<boolean>(false);
 
   // hooks
   const { t } = useTranslation();
-  const device = useCameraDevice('front');
+  const frontDevice = useCameraDevice('front');
+  const depthDevice = useFrontDepthDevice();
+  const device = depth ? depthDevice : frontDevice;
   const { hasPermission, requestPermission } = useCameraPermission();
 
   // useEffect

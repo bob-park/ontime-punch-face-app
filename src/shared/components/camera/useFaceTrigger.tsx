@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 
+import type { DepthVerdict } from '@/utils/depth';
 import {
   FaceIdentity,
   FaceSample,
@@ -23,6 +24,9 @@ interface FaceTriggerProps {
   onCapture: (photo: CapturedPhoto) => void;
   onLivenessChange?: (view: LivenessView | undefined) => void;
   onLivenessFail?: () => void;
+  /** 있으면 얼굴 유지로 촬영이 결정됐을 때 'live' 인 경우에만 찍는다 */
+  verify?: () => Promise<DepthVerdict>;
+  onDepthReject?: (verdict: 'flat' | 'unknown') => void;
   takePhoto: () => Promise<{ filePath: string }>;
 }
 
@@ -46,6 +50,8 @@ export default function useFaceTrigger({
   onCapture,
   onLivenessChange,
   onLivenessFail,
+  verify,
+  onDepthReject,
   takePhoto,
 }: FaceTriggerProps) {
   // ref
@@ -61,14 +67,17 @@ export default function useFaceTrigger({
   const identityRef = useRef<FaceIdentity | undefined>(undefined);
   const livenessFailedRef = useRef<boolean>(false);
   const tickRef = useRef<ReturnType<typeof setInterval>>(undefined);
-  const latestRef = useRef({ onLivenessChange, onLivenessFail });
+  const latestRef = useRef({ onLivenessChange, onLivenessFail, onDepthReject });
+  // active 가 바뀔 때마다 늘린다. 깊이 판정을 기다리는 사이 active 가 false→true 로 돌아와도 지난 판정이 촬영하지 않게 한다
+  const activeSessionRef = useRef<number>(0);
 
   // useEffect
   useEffect(() => {
-    latestRef.current = { onLivenessChange, onLivenessFail };
-  }, [onLivenessChange, onLivenessFail]);
+    latestRef.current = { onLivenessChange, onLivenessFail, onDepthReject };
+  }, [onLivenessChange, onLivenessFail, onDepthReject]);
 
   useEffect(() => {
+    activeSessionRef.current += 1;
     capturedRef.current = false;
     visibleSinceRef.current = undefined;
     livenessFailedRef.current = false;
@@ -109,7 +118,7 @@ export default function useFaceTrigger({
       const photo = await toUploadJpeg(filePath.startsWith('file://') ? filePath : `file://${filePath}`);
 
       // 사진을 찍고 줄이는 사이에 화면을 나갔으면(취소, 시간 초과) 기록을 시작하지 않는다
-      if (!mountedRef.current || (liveness && !activeRef.current)) {
+      if (!mountedRef.current || ((liveness || verify) && !activeRef.current)) {
         return;
       }
 
@@ -119,6 +128,30 @@ export default function useFaceTrigger({
       capturedRef.current = false;
       visibleSinceRef.current = undefined;
     }
+  };
+
+  // 판정이 'live' 가 아니면(던져도) 찍지 않고 capturedRef 를 그대로 두어 active 가 다시 켜지기 전까지 멈춘다
+  const handleVerifiedCapture = async (check: () => Promise<DepthVerdict>) => {
+    const session = activeSessionRef.current;
+    let verdict: DepthVerdict;
+
+    try {
+      verdict = await check();
+    } catch (err) {
+      console.warn(err);
+      verdict = 'unknown';
+    }
+
+    if (!mountedRef.current || !activeRef.current || activeSessionRef.current !== session) {
+      return;
+    }
+
+    if (verdict !== 'live') {
+      latestRef.current.onDepthReject?.(verdict);
+      return;
+    }
+
+    handleCapture();
   };
 
   const handleFaceRatio = (ratio: number) => {
@@ -148,7 +181,12 @@ export default function useFaceTrigger({
     if (now - visibleSinceRef.current >= FACE_HOLD_MS) {
       capturedRef.current = true;
       clearTimeout(lostTimerRef.current);
-      handleCapture();
+
+      if (verify) {
+        handleVerifiedCapture(verify);
+      } else {
+        handleCapture();
+      }
     }
   };
 
