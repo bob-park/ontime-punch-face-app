@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { Text, View } from 'react-native';
+import { AccessibilityInfo, Platform, Text, View } from 'react-native';
 import Animated, {
   Easing,
   cancelAnimation,
@@ -144,6 +144,15 @@ export default function LivenessGuide({ view, faceVisible, failed }: Readonly<Li
   const prompting = !!view && !failed;
   const challenge = view?.phase === 'action' ? view.challenge : undefined;
   const promptIcon = challenge && CHALLENGE_ICONS[challenge];
+  const promptText = prompting ? t(challenge ? `liveness.${challenge}` : 'liveness.front') : undefined;
+
+  // useEffect
+  // accessibilityLiveRegion 은 Android 전용이라 iOS 는 문구가 바뀔 때만 직접 읽어 준다
+  useEffect(() => {
+    if (Platform.OS === 'ios' && promptText) {
+      AccessibilityInfo.announceForAccessibility(promptText);
+    }
+  }, [promptText]);
 
   return (
     <View className="flex-1" pointerEvents="none">
@@ -152,9 +161,7 @@ export default function LivenessGuide({ view, faceVisible, failed }: Readonly<Li
           <View className="items-center gap-1 rounded-2xl bg-black/50 px-6 py-3">
             <View className="flex-row items-center gap-3">
               {promptIcon && <Ionicons name={promptIcon} size={32} color="#ffffff" />}
-              <Text className="shrink text-center text-3xl font-semibold text-white">
-                {t(challenge ? `liveness.${challenge}` : 'liveness.front')}
-              </Text>
+              <Text className="shrink text-center text-3xl font-semibold text-white">{promptText}</Text>
             </View>
             <Text className="text-base font-medium text-white/80">
               {t('liveness.step', { current: view.index + 1, total: view.total })}

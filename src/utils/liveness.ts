@@ -28,6 +28,8 @@ export const LIVENESS = {
   SMILE_OFF: 0.1,
   NEUTRAL_HOLD_MS: 300,
   STEP_TIMEOUT_MS: 5000,
+  /** trackingId 가 없을 때, 중심이 이전 상자 폭의 이만큼 이상 움직이면 다른 얼굴로 본다 */
+  FACE_JUMP_RATIO: 0.5,
 };
 
 const CHALLENGES: Challenge[] = ['left', 'right', 'blink', 'smile'];
@@ -72,7 +74,12 @@ export function stepLiveness(state: LivenessState, sample: FaceSample | undefine
   }
 
   if (state.phase === 'front') {
-    return Math.abs(sample.yaw) <= LIVENESS.YAW_FRONT_DEG ? enter(state, 'passed', now) : state;
+    // 한 프레임이 아니라 정면이 잠깐 이어져야 통과한다(정면을 깨면 다시 센다)
+    if (Math.abs(sample.yaw) > LIVENESS.YAW_FRONT_DEG) {
+      return state.neutralSince === undefined ? state : { ...state, neutralSince: undefined };
+    }
+    if (state.neutralSince === undefined) return { ...state, neutralSince: now };
+    return now - state.neutralSince >= LIVENESS.NEUTRAL_HOLD_MS ? enter(state, 'passed', now) : state;
   }
 
   const { yaw, eyeOpen, smile } = sample;
@@ -118,4 +125,27 @@ export function toFaceSample(
     eyeOpen: left === undefined || right === undefined ? undefined : Math.min(left, right),
     smile: probability(face.smilingProbability),
   };
+}
+
+/** 가장 큰 얼굴의 trackingId 와 상자(감지기 좌표) */
+export interface FaceIdentity {
+  trackingId?: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * 이번 프레임의 얼굴이 이전 프레임과 같은 얼굴인지.
+ * 두 쪽 다 trackingId 가 있으면 id 로만 보고, 아니면 상자가 크게 뛰지 않았는지로 본다(id 가 없다고 같은 얼굴로 치지 않는다).
+ */
+export function isSameFace(prev: FaceIdentity, next: FaceIdentity): boolean {
+  if (prev.trackingId !== undefined && next.trackingId !== undefined) return prev.trackingId === next.trackingId;
+
+  const dx = next.x + next.width / 2 - (prev.x + prev.width / 2);
+  const dy = next.y + next.height / 2 - (prev.y + prev.height / 2);
+  const areaRatio = (next.width * next.height) / (prev.width * prev.height);
+
+  return Math.hypot(dx, dy) < LIVENESS.FACE_JUMP_RATIO * prev.width && areaRatio >= 0.5 && areaRatio <= 2;
 }

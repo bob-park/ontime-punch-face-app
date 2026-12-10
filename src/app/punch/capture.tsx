@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { Text, TouchableOpacity, View } from 'react-native';
+import { AccessibilityInfo, Platform, Text, TouchableOpacity, View } from 'react-native';
 
 import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -38,6 +38,8 @@ export default function PunchCapture() {
   const [failure, setFailure] = useState<Exclude<PunchResult, 'done'>>();
   const [livenessView, setLivenessView] = useState<LivenessView>();
   const [livenessFailed, setLivenessFailed] = useState<boolean>(false);
+  // 지시가 진행될 때마다(phase·순번 변화) 늘려 대기 시간 초과를 다시 센다
+  const [livenessProgress, setLivenessProgress] = useState<number>(0);
 
   // hooks
   const { t } = useTranslation();
@@ -59,7 +61,7 @@ export default function PunchCapture() {
     const timeoutId = setTimeout(() => router.back(), CAPTURE_IDLE_TIMEOUT_MS);
 
     return () => clearTimeout(timeoutId);
-  }, [captured, livenessFailed]);
+  }, [captured, livenessFailed, livenessProgress]);
 
   useEffect(() => {
     if (!livenessFailed) {
@@ -67,6 +69,12 @@ export default function PunchCapture() {
     }
 
     play('failure');
+
+    // accessibilityLiveRegion 은 Android 전용이라 iOS 는 직접 읽어 준다
+    if (Platform.OS === 'ios') {
+      AccessibilityInfo.announceForAccessibility(t('liveness.failedTitle'));
+    }
+
     const timeoutId = setTimeout(() => router.back(), FAILURE_NOTICE_MS);
 
     return () => clearTimeout(timeoutId);
@@ -105,6 +113,10 @@ export default function PunchCapture() {
 
     livenessViewRef.current = next;
     setLivenessView(next);
+
+    if (next) {
+      setLivenessProgress((count) => count + 1);
+    }
   }, []);
 
   const handleLivenessFail = useCallback(() => {

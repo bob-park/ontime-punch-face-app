@@ -12,7 +12,7 @@ import useCurrentLocation from '@/shared/location/useCurrentLocation';
 import { AuthContext } from '@/shared/providers/auth/AuthProvider';
 import usePunchSound from '@/shared/sound/usePunchSound';
 import { useStore } from '@/shared/store/rootStore';
-import { type PunchKind, recordPunches, soundFor } from '@/utils/punch';
+import { type PunchKind, UNREGISTERED, recordPunches, soundFor } from '@/utils/punch';
 
 export type PunchResult = 'done' | 'no-face' | 'no-location' | 'error';
 
@@ -55,7 +55,9 @@ export function usePunch() {
       getRecords: (req) => getAttendanceRecords(req, auth),
     });
 
-    const ids = [...new Set(outcomes.filter((o) => o.status !== 'unregistered').map((o) => o.face.userUniqueId))];
+    const ids = [
+      ...new Set(outcomes.filter((o) => o.face.userUniqueId !== UNREGISTERED).map((o) => o.face.userUniqueId)),
+    ];
     const names: Record<string, string> = {};
 
     await Promise.all(

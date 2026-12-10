@@ -1,6 +1,14 @@
 import { useEffect, useRef } from 'react';
 
-import { FaceSample, LivenessState, pickChallenges, startLiveness, stepLiveness } from '@/utils/liveness';
+import {
+  FaceIdentity,
+  FaceSample,
+  LivenessState,
+  isSameFace,
+  pickChallenges,
+  startLiveness,
+  stepLiveness,
+} from '@/utils/liveness';
 
 import { LivenessView } from './FaceCamera.types';
 import { FACE_HOLD_MS, LIVENESS_TICK_MS, MIN_FACE_RATIO } from './constants';
@@ -49,6 +57,8 @@ export default function useFaceTrigger({
   // 지시 흐름은 상태를 ref 로만 들고, 타이머는 만든 렌더가 아니라 마지막 렌더의 콜백을 부른다
   const activeRef = useRef<boolean>(false);
   const livenessRef = useRef<LivenessState | undefined>(undefined);
+  // 지시를 하고 있는 얼굴(직전 프레임의 가장 큰 얼굴). livenessRef 와 함께 지운다
+  const identityRef = useRef<FaceIdentity | undefined>(undefined);
   const livenessFailedRef = useRef<boolean>(false);
   const tickRef = useRef<ReturnType<typeof setInterval>>(undefined);
   const latestRef = useRef({ onLivenessChange, onLivenessFail });
@@ -70,6 +80,7 @@ export default function useFaceTrigger({
       clearTimeout(lostTimerRef.current);
       clearInterval(tickRef.current);
       livenessRef.current = undefined;
+      identityRef.current = undefined;
     };
   }, [active]);
 
@@ -143,6 +154,7 @@ export default function useFaceTrigger({
 
   const handleLivenessReset = () => {
     clearInterval(tickRef.current);
+    identityRef.current = undefined;
 
     if (!livenessRef.current) {
       return;
@@ -187,20 +199,33 @@ export default function useFaceTrigger({
     }
   };
 
-  const handleLivenessFace = (ratio: number, sample?: FaceSample) => {
+  const handleLivenessFace = (ratio: number, sample?: FaceSample, identity?: FaceIdentity) => {
     if (!activeRef.current || capturedRef.current || livenessFailedRef.current) {
       return;
     }
 
-    clearTimeout(lostTimerRef.current);
-
     if (ratio < MIN_FACE_RATIO) {
-      handleLivenessReset();
+      // 지시 중에는 한 프레임 비었다고 다시 시작하지 않는다. 걸어 둔 lost 타이머가 FACE_LOST_MS 뒤에 정리한다.
+      // 표본도 넣지 않는다(제한 시간은 tick 이 계속 센다)
+      if (livenessRef.current) {
+        return;
+      }
+
+      clearTimeout(lostTimerRef.current);
       handleVisible(false);
       return;
     }
 
+    clearTimeout(lostTimerRef.current);
     handleVisible(true);
+
+    // 지시 중에 가장 큰 얼굴이 다른 얼굴로 바뀌면(사진을 들이미는 등) 얼굴이 사라진 것과 같이 새로 뽑아 다시 시작한다.
+    // 얼굴 정보가 없으면 같은 얼굴로 치지 않는다
+    if (livenessRef.current && (!identity || !identityRef.current || !isSameFace(identityRef.current, identity))) {
+      handleLivenessReset();
+    }
+
+    identityRef.current = identity;
 
     lostTimerRef.current = setTimeout(() => {
       handleLivenessReset();
@@ -218,8 +243,8 @@ export default function useFaceTrigger({
     handleLivenessStep(sample);
   };
 
-  const handleReportFace = (ratio: number, sample?: FaceSample) =>
-    liveness ? handleLivenessFace(ratio, sample) : handleFaceRatio(ratio);
+  const handleReportFace = (ratio: number, sample?: FaceSample, identity?: FaceIdentity) =>
+    liveness ? handleLivenessFace(ratio, sample, identity) : handleFaceRatio(ratio);
 
   return { reportFace: handleReportFace };
 }

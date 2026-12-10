@@ -32,13 +32,14 @@ const loadDetectorCamera = (): typeof DetectorCamera | undefined => {
 
 // 감지기의 useFaceDetectorOutput 은 렌더마다 출력을 새로 만들어 카메라를 재설정한다.
 // 그래서 <Camera> 를 그리는 컴포넌트는 memo 로 감싸고 props 를 모두 참조가 바뀌지 않는 값으로만 받는다
-// (device·photoOutput 은 훅이 memo 하고, onFacesDetected 는 ref 를 거치는 useCallback([])).
+// (device·photoOutput 은 훅이 memo 하고, onFacesDetected 는 ref 를 거치는 useCallback([liveness])).
 // 부모 화면이 얼굴 표시·지시 갱신으로 다시 그려져도 active·liveness 가 바뀌지 않는 한 여기는 다시 그려지지 않는다.
 const DetectorCameraView = memo(function DetectorCameraView({
   Camera,
   device,
   active,
   runClassifications,
+  trackingEnabled,
   photoOutput,
   onFacesDetected,
 }: Readonly<{
@@ -46,6 +47,7 @@ const DetectorCameraView = memo(function DetectorCameraView({
   device: CameraDevice;
   active: boolean;
   runClassifications?: boolean;
+  trackingEnabled?: boolean;
   photoOutput: CameraPhotoOutput;
   onFacesDetected: (faces: Face[]) => void;
 }>) {
@@ -58,6 +60,7 @@ const DetectorCameraView = memo(function DetectorCameraView({
       cameraFacing="front"
       performanceMode="fast"
       runClassifications={runClassifications}
+      trackingEnabled={trackingEnabled}
       outputs={[photoOutput]}
       onFacesDetected={onFacesDetected}
       onError={(error) => console.error(error)}
@@ -101,21 +104,39 @@ function DetectorFaceCamera({
   });
 
   // callback
-  // Face 는 네이티브 객체라 필요한 값만 여기서 바로 읽고 들고 있지 않는다
-  const handleFacesDetected = useCallback((faces: Face[]) => {
-    const width = viewWidthRef.current;
-    const face = faces.reduce<Face | undefined>(
-      (largest, f) => (!largest || f.bounds.width > largest.bounds.width ? f : largest),
-      undefined,
-    );
+  // Face 는 네이티브 객체라 필요한 값만 여기서 바로 읽고 들고 있지 않는다.
+  // liveness 가 바뀔 때만 새로 만들어지므로 DetectorCameraView 는 지금처럼 active·liveness 가 바뀔 때만 다시 그려진다
+  const handleFacesDetected = useCallback(
+    (faces: Face[]) => {
+      const width = viewWidthRef.current;
+      // 지시 판정은 서버(src/utils/punch.ts)와 같이 넓이로 가장 큰 얼굴을 고른다. 얼굴 등록은 지금처럼 폭으로 고른다
+      const size = (f: Face) => (liveness ? f.bounds.width * f.bounds.height : f.bounds.width);
+      const face = faces.reduce<Face | undefined>(
+        (largest, f) => (!largest || size(f) > size(largest) ? f : largest),
+        undefined,
+      );
 
-    if (!face || width <= 0) {
-      reportFaceRef.current?.(0);
-      return;
-    }
+      if (!face || width <= 0) {
+        reportFaceRef.current?.(0);
+        return;
+      }
 
-    reportFaceRef.current?.(face.bounds.width / width, toFaceSample(face, yawLeftSign));
-  }, []);
+      if (!liveness) {
+        reportFaceRef.current?.(face.bounds.width / width, toFaceSample(face, yawLeftSign));
+        return;
+      }
+
+      const { x, y, width: w, height: h } = face.bounds;
+      reportFaceRef.current?.(face.bounds.width / width, toFaceSample(face, yawLeftSign), {
+        trackingId: face.trackingId,
+        x,
+        y,
+        width: w,
+        height: h,
+      });
+    },
+    [liveness],
+  );
 
   if (!Camera) {
     return (
@@ -137,6 +158,7 @@ function DetectorFaceCamera({
         device={device}
         active={active}
         runClassifications={liveness}
+        trackingEnabled={liveness}
         photoOutput={photoOutput}
         onFacesDetected={handleFacesDetected}
       />
