@@ -44,7 +44,7 @@ export function depthBoxFromCamera(points: { x: number; y: number }[], width: nu
 }
 
 /**
- * 상자 안의 유효 점(유한, 0 초과) 수·비율, 상위 10% − 하위 10% 깊이 차,
+ * 상자 안의 유효 점(유한, 0 초과이고 깊이 중앙값에서 MAX_RANGE_M 이내) 수·비율, 상위 10% − 하위 10% 깊이 차,
  * 최소제곱 평면 z = a·x + b·y + c 의 RMS 잔차. 평면을 못 맞추면(유효 점 없음, 행렬식 0) rmsM 은 NaN.
  */
 export function measureDepth(
@@ -59,7 +59,25 @@ export function measureDepth(
   const cx = (x0 + x1 - 1) / 2;
   const cy = (y0 + y1 - 1) / 2;
 
+  // 1) 유효 점(유한, 0 초과)의 깊이 중앙값
   const values = new Float64Array(area);
+  let valid = 0;
+  for (let y = y0; y < y1; y += 1) {
+    for (let x = x0; x < x1; x += 1) {
+      const z = data[y * stride + x];
+      if (Number.isFinite(z) && z > 0) {
+        values[valid] = z;
+        valid += 1;
+      }
+    }
+  }
+  if (valid === 0) return { points: 0, validRatio: 0, rangeM: NaN, rmsM: NaN };
+  const sorted = values.subarray(0, valid).sort();
+  const median = (sorted[(valid - 1) >> 1] + sorted[valid >> 1]) / 2;
+  // 2) 중앙값에서 MAX_RANGE_M 넘게 떨어진 점(얼굴 뒤 배경)은 유효 점으로 세지 않는다
+  const lo = median - DEPTH.MAX_RANGE_M;
+  const hi = median + DEPTH.MAX_RANGE_M;
+
   let n = 0;
   let sx = 0;
   let sy = 0;
@@ -72,10 +90,9 @@ export function measureDepth(
   for (let y = y0; y < y1; y += 1) {
     for (let x = x0; x < x1; x += 1) {
       const z = data[y * stride + x];
-      if (!Number.isFinite(z) || z <= 0) continue;
+      if (!(z > 0 && z >= lo && z <= hi)) continue;
       const u = x - cx;
       const v = y - cy;
-      values[n] = z;
       n += 1;
       sx += u;
       sy += v;
@@ -89,8 +106,10 @@ export function measureDepth(
   }
   if (n === 0) return { points: 0, validRatio: 0, rangeM: NaN, rmsM: NaN };
 
-  const sorted = values.subarray(0, n).sort();
-  const rangeM = sorted[Math.floor(n * 0.9)] - sorted[Math.floor(n * 0.1)];
+  // 남긴 점은 sorted 에서 [lo, hi] 안의 연속 구간이다
+  let first = 0;
+  while (sorted[first] < lo) first += 1;
+  const rangeM = sorted[first + Math.floor(n * 0.9)] - sorted[first + Math.floor(n * 0.1)];
 
   // [sxx sxy sx; sxy syy sy; sx sy n] · [a b c] = [sxz syz sz] 를 크라메르 공식으로 푼다
   const det = sxx * (syy * n - sy * sy) - sxy * (sxy * n - sy * sx) + sx * (sxy * sy - syy * sx);
@@ -103,7 +122,7 @@ export function measureDepth(
     for (let y = y0; y < y1; y += 1) {
       for (let x = x0; x < x1; x += 1) {
         const z = data[y * stride + x];
-        if (!Number.isFinite(z) || z <= 0) continue;
+        if (!(z > 0 && z >= lo && z <= hi)) continue;
         const r = z - (a * (x - cx) + b * (y - cy) + c);
         sse += r * r;
       }

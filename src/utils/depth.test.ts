@@ -88,6 +88,54 @@ test('judgeDepth: 한 줄짜리 상자(평면 맞춤 불가)는 live 가 아니�
   assert.notEqual(judgeDepth(frame(bowl(0.00004)), W, { x0: 40, y0: 45, x1: 120, y1: 46 }), 'live');
 });
 
+const sprinkle = (data: Float32Array, every: number, value: number) => {
+  let i = 0;
+  for (let y = BOX.y0; y < BOX.y1; y += 1)
+    for (let x = BOX.x0; x < BOX.x1; x += 1) {
+      if (i % every === 0) data[y * W + x] = value;
+      i += 1;
+    }
+  return data;
+};
+
+test('judgeDepth: 먼 배경 점이 조금 섞여도 실제 얼굴은 live', () => {
+  const data = sprinkle(frame(bowl(0.00004)), 100, 2);
+  assert.equal(judgeDepth(data, W, BOX), 'live');
+  assert.ok(measureDepth(data, W, BOX).rmsM < DEPTH.MAX_RMS_M);
+});
+
+test('judgeDepth: 먼 배경 점이 조금 섞여도 평면은 flat', () => {
+  assert.equal(
+    judgeDepth(
+      sprinkle(
+        frame(() => 0.3),
+        100,
+        2,
+      ),
+      W,
+      BOX,
+    ),
+    'flat',
+  );
+});
+
+test('judgeDepth: 배경이 20% 넘게 섞이면 unknown', () => {
+  const data = frame(bowl(0.00004));
+  for (let y = BOX.y0; y < BOX.y1; y += 1) for (let x = BOX.x0; x < BOX.x0 + 10; x += 1) data[y * W + x] = 2;
+  assert.equal(judgeDepth(data, W, BOX), 'unknown');
+});
+
+test('measureDepth: 중앙값에서 0.15m 넘게 벗어난 점은 유효 점으로 세지 않는다', () => {
+  const data = sprinkle(
+    frame(() => 0.3),
+    100,
+    2,
+  );
+  const m = measureDepth(data, W, BOX);
+  assert.equal(m.points, 1600 - 16);
+  assert.equal(m.validRatio, (1600 - 16) / 1600);
+});
+
 test('measureDepth: stride 가 너비와 달라도 같은 값을 읽는다', () => {
   const a = measureDepth(frame(bowl(0.00004)), W, BOX);
   const b = measureDepth(frame(bowl(0.00004), 168), 168, BOX);
