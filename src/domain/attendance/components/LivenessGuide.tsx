@@ -162,7 +162,13 @@ export default function LivenessGuide({ view, faceVisible, failed }: Readonly<Li
           <View className="items-center gap-1 rounded-2xl bg-black/50 px-6 py-3">
             <View className="flex-row items-center gap-3">
               {promptIcon && <Ionicons name={promptIcon} size={32} color="#ffffff" />}
-              <Text className="shrink text-center text-3xl font-semibold text-white">{promptText}</Text>
+              <Text
+                className="shrink text-center text-3xl font-semibold text-white"
+                lineBreakStrategyIOS="hangul-word"
+                textBreakStrategy="balanced"
+              >
+                {promptText}
+              </Text>
             </View>
             <Text className="text-base font-medium text-white/80">
               {t('liveness.step', { current: view.index + 1, total: view.total })}

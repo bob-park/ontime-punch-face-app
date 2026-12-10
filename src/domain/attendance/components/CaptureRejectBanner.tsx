@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { useColorScheme } from 'nativewind';
 
-export default function CaptureRejectBanner({ title, body }: Readonly<{ title: string; body: string }>) {
+export default function CaptureRejectBanner({ title, body }: Readonly<{ title: string; body?: string }>) {
   // hooks
   const { colorScheme } = useColorScheme();
 
@@ -19,8 +19,22 @@ export default function CaptureRejectBanner({ title, body }: Readonly<{ title: s
         >
           <Ionicons name="warning" size={32} color={colorScheme === 'dark' ? '#ffaea7' : '#a81c23'} />
           <View className="shrink gap-0.5">
-            <Text className="text-error-text dark:text-error-text-dark text-xl font-semibold">{title}</Text>
-            <Text className="text-error-text dark:text-error-text-dark text-base">{body}</Text>
+            <Text
+              className="text-error-text dark:text-error-text-dark text-xl font-semibold"
+              lineBreakStrategyIOS="hangul-word"
+              textBreakStrategy="balanced"
+            >
+              {title}
+            </Text>
+            {body && (
+              <Text
+                className="text-error-text dark:text-error-text-dark text-base"
+                lineBreakStrategyIOS="hangul-word"
+                textBreakStrategy="balanced"
+              >
+                {body}
+              </Text>
+            )}
           </View>
         </View>
       </View>

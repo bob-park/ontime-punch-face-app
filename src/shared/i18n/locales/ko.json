@@ -59,12 +59,10 @@
     "blink": "눈을 깜박여 주세요",
     "smile": "미소를 지어 주세요",
     "step": "{{current}} / {{total}}",
-    "failedTitle": "지시를 따라 다시 시도해 주세요",
-    "failedBody": "기록하지 않았습니다."
+    "failedTitle": "지시를 따라 다시 시도해 주세요"
   },
   "depth": {
     "spoofTitle": "사진이나 화면으로는 출퇴근할 수 없습니다",
-    "spoofBody": "기록하지 않았습니다.",
     "unknownTitle": "얼굴을 확인하지 못했습니다",
     "unknownBody": "화면 가운데에서 다시 시도해 주세요."
   },

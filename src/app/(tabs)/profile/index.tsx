@@ -212,7 +212,11 @@ export default function Info() {
                 <Text className="text-content dark:text-content-dark text-base font-semibold">
                   {t('profile.depthCheck')}
                 </Text>
-                <Text className="text-content-secondary dark:text-content-secondary-dark text-sm">
+                <Text
+                  className="text-content-secondary dark:text-content-secondary-dark text-sm"
+                  lineBreakStrategyIOS="hangul-word"
+                  textBreakStrategy="balanced"
+                >
                   {t('profile.depthCheckDesc')}
                 </Text>
               </View>

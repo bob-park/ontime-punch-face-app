@@ -32,9 +32,9 @@ const FAILURE_KEYS: Record<Exclude<PunchResult, 'done'>, string> = {
 
 type Rejection = 'liveness' | 'flat' | 'unknown';
 
-const REJECT_KEYS: Record<Rejection, { title: string; body: string }> = {
-  liveness: { title: 'liveness.failedTitle', body: 'liveness.failedBody' },
-  flat: { title: 'depth.spoofTitle', body: 'depth.spoofBody' },
+const REJECT_KEYS: Record<Rejection, { title: string; body?: string }> = {
+  liveness: { title: 'liveness.failedTitle' },
+  flat: { title: 'depth.spoofTitle' },
   unknown: { title: 'depth.unknownTitle', body: 'depth.unknownBody' },
 };
 
@@ -94,6 +94,8 @@ export default function PunchCapture() {
 
     return () => clearTimeout(timeoutId);
   }, [rejected]);
+
+  const rejectBody = rejected && REJECT_KEYS[rejected].body;
 
   // handle
   // active 가 false 가 되면 카메라는 onLivenessChange(undefined) 를 부르지 않으므로 여기서 지운다
@@ -171,9 +173,7 @@ export default function PunchCapture() {
           </View>
         </View>
 
-        {rejected && (
-          <CaptureRejectBanner title={t(REJECT_KEYS[rejected].title)} body={t(REJECT_KEYS[rejected].body)} />
-        )}
+        {rejected && <CaptureRejectBanner title={t(REJECT_KEYS[rejected].title)} body={rejectBody && t(rejectBody)} />}
 
         {!captured && <LivenessGuide view={livenessView} faceVisible={faceVisible} failed={!!rejected} />}
       </SafeAreaView>
