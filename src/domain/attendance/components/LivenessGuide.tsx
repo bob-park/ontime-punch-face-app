@@ -7,6 +7,7 @@ import Animated, {
   useAnimatedProps,
   useReducedMotion,
   useSharedValue,
+  withDelay,
   withTiming,
 } from 'react-native-reanimated';
 import Svg, { Rect } from 'react-native-svg';
@@ -23,6 +24,9 @@ const FRAME_RADIUS = 32;
 const RING_WIDTH = 6;
 // 동작 줄이기: 남은 시간을 이만큼의 칸으로 끊어 줄인다
 const REDUCED_STEPS = 4;
+// 정면 대기는 보통 0.3초 만에 지나간다. 바로 줄이기 시작하면 다음 지시에서 테두리가 다시 차올라 두 번 도는 것처럼 보이므로,
+// 이만큼은 가득 찬 채로 두었다가 줄인다
+const WAIT_RING_DELAY_MS = 1_000;
 
 const AnimatedRect = Animated.createAnimatedComponent(Rect);
 
@@ -49,12 +53,13 @@ const TurnArrow = ({ side }: Readonly<{ side: 'left' | 'right' }>) => (
   </View>
 );
 
-/** 안내선 테두리가 view.startedAt 부터 LIVENESS.STEP_TIMEOUT_MS 동안 줄어든다 */
+/** 안내선 테두리가 줄어들어 view.startedAt + LIVENESS.STEP_TIMEOUT_MS 에 다 사라진다. delayMs 동안은 가득 찬 채로 둔다 */
 const CountdownRing = ({
   startedAt,
+  delayMs,
   width,
   height,
-}: Readonly<{ startedAt: number; width: number; height: number }>) => {
+}: Readonly<{ startedAt: number; delayMs: number; width: number; height: number }>) => {
   // hooks
   const reducedMotion = useReducedMotion();
   const progress = useSharedValue(1);
@@ -69,8 +74,11 @@ const CountdownRing = ({
     const remaining = Math.max(0, LIVENESS.STEP_TIMEOUT_MS - (Date.now() - startedAt));
 
     if (!reducedMotion) {
-      progress.value = remaining / LIVENESS.STEP_TIMEOUT_MS;
-      progress.value = withTiming(0, { duration: remaining, easing: Easing.linear });
+      const delayLeft = Math.min(remaining, Math.max(0, delayMs - (Date.now() - startedAt)));
+
+      // 기다리는 동안은 가득 찬 채로 두고, 끝나는 시각은 그대로 둔다
+      progress.value = delayLeft > 0 ? 1 : remaining / LIVENESS.STEP_TIMEOUT_MS;
+      progress.value = withDelay(delayLeft, withTiming(0, { duration: remaining - delayLeft, easing: Easing.linear }));
 
       return () => cancelAnimation(progress);
     }
@@ -92,7 +100,7 @@ const CountdownRing = ({
     tick();
 
     return () => clearTimeout(timeoutId);
-  }, [startedAt, reducedMotion]);
+  }, [startedAt, delayMs, reducedMotion]);
 
   const ringProps = useAnimatedProps(() => ({ strokeDashoffset: perimeter * (1 - progress.value) }));
 
@@ -168,7 +176,12 @@ export default function LivenessGuide({ view, faceVisible, failed }: Readonly<Li
           onLayout={(e) => setFrameSize(e.nativeEvent.layout)}
         >
           {prompting && frameSize && (
-            <CountdownRing startedAt={view.startedAt} width={frameSize.width} height={frameSize.height} />
+            <CountdownRing
+              startedAt={view.startedAt}
+              delayMs={challenge ? 0 : WAIT_RING_DELAY_MS}
+              width={frameSize.width}
+              height={frameSize.height}
+            />
           )}
           {prompting && (challenge === 'left' || challenge === 'right') && <TurnArrow side={challenge} />}
         </View>
