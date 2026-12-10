@@ -4,6 +4,7 @@ import { Platform, Text, View } from 'react-native';
 import { CameraDevice, CameraOutput, CameraRef, usePhotoOutput } from 'react-native-vision-camera';
 import type { Camera as DetectorCamera, Face } from 'react-native-vision-camera-face-detector';
 
+import { DEPTH } from '@/utils/depth';
 import { toFaceSample } from '@/utils/liveness';
 
 import { useTranslation } from 'react-i18next';
@@ -89,7 +90,7 @@ function FaceDetectorView({
   outputs: CameraOutput[];
   cameraRef?: RefObject<CameraRef | null>;
   reportFace: ReportFace;
-  /** 깊이 모드에서만. 매 감지마다 가장 큰 얼굴의 화면 좌표 상자(없으면 undefined) */
+  /** 깊이 모드에서만. 매 감지마다 가장 큰 얼굴의 화면 좌표 상자(없으면 undefined)와 그만큼 큰 다른 얼굴이 있는지 */
   reportBox?: ReportBox;
 }>) {
   // ref
@@ -123,7 +124,7 @@ function FaceDetectorView({
       );
 
       if (!face || width <= 0) {
-        reportRef.current.reportBox?.(undefined);
+        reportRef.current.reportBox?.(undefined, false);
         reportRef.current.reportFace?.(0);
         return;
       }
@@ -131,7 +132,8 @@ function FaceDetectorView({
       if (!liveness) {
         if (depth) {
           const { x, y, width: w, height: h } = face.bounds;
-          reportRef.current.reportBox?.({ x, y, width: w, height: h });
+          const crowded = faces.some((f) => f !== face && size(f) > size(face) * DEPTH.SECOND_FACE_RATIO);
+          reportRef.current.reportBox?.({ x, y, width: w, height: h }, crowded);
         }
 
         reportRef.current.reportFace?.(face.bounds.width / width, toFaceSample(face, yawLeftSign));
@@ -222,12 +224,13 @@ function DepthFaceCamera({
 
   // hooks
   const photoOutput = usePhotoOutput({ containerFormat: 'jpeg' });
-  const { depthOutput, reportBox, verify } = useDepthVerify(cameraRef);
+  const { depthOutput, reportBox, verify, confirm } = useDepthVerify(cameraRef);
   const { reportFace } = useFaceTrigger({
     active,
     onFaceVisibleChange,
     onCapture,
     verify,
+    confirm,
     onDepthReject,
     takePhoto: () => photoOutput.capturePhotoToFile({}, {}),
   });

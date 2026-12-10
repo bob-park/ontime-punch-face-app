@@ -26,6 +26,8 @@ interface FaceTriggerProps {
   onLivenessFail?: () => void;
   /** 있으면 얼굴 유지로 촬영이 결정됐을 때 'live' 인 경우에만 찍는다 */
   verify?: () => Promise<DepthVerdict>;
+  /** verify 와 함께 준다. 'live' 뒤 촬영 직전에 false 면 'unknown' 으로 보고 찍지 않는다 */
+  confirm?: () => boolean;
   onDepthReject?: (verdict: 'flat' | 'unknown') => void;
   takePhoto: () => Promise<{ filePath: string }>;
 }
@@ -51,6 +53,7 @@ export default function useFaceTrigger({
   onLivenessChange,
   onLivenessFail,
   verify,
+  confirm,
   onDepthReject,
   takePhoto,
 }: FaceTriggerProps) {
@@ -144,6 +147,11 @@ export default function useFaceTrigger({
 
     if (!mountedRef.current || !activeRef.current || activeSessionRef.current !== session) {
       return;
+    }
+
+    // 판정한 얼굴이 그 사이 바뀌었거나 다른 얼굴이 커졌으면 찍지 않는다
+    if (verdict === 'live' && confirm && !confirm()) {
+      verdict = 'unknown';
     }
 
     if (verdict !== 'live') {

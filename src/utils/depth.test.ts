@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { DEPTH, depthBoxFromCamera, judgeDepth, measureDepth } from './depth.ts';
+import { DEPTH, depthBoxFromCamera, isSameBox, judgeDepth, measureDepth } from './depth.ts';
 
 const W = 160;
 const H = 90;
@@ -80,8 +80,8 @@ test('judgeDepth: 0·NaN·Infinity 만 있으면 unknown', () => {
   }
 });
 
-test('judgeDepth: 점이 30개 미만인 상자는 unknown', () => {
-  assert.equal(judgeDepth(frame(bowl(0.00004)), W, { x0: 78, y0: 43, x1: 83, y1: 48 }), 'unknown');
+test('judgeDepth: 점이 200개 미만인 상자는 unknown', () => {
+  assert.equal(judgeDepth(frame(bowl(0.00004)), W, { x0: 75, y0: 40, x1: 85, y1: 50 }), 'unknown');
 });
 
 test('judgeDepth: 한 줄짜리 상자(평면 맞춤 불가)는 live 가 아니다', () => {
@@ -140,6 +140,76 @@ test('measureDepth: stride 가 너비와 달라도 같은 값을 읽는다', () 
   const a = measureDepth(frame(bowl(0.00004)), W, BOX);
   const b = measureDepth(frame(bowl(0.00004), 168), 168, BOX);
   assert.deepEqual(a, b);
+});
+
+// Math.random 없이 늘 같은 센서 잡음(약 1.5mm)
+const noise = (x: number, y: number) => 0.0015 * Math.sin(x * 12.9898 + y * 78.233);
+const noisyFlat = (x: number, y: number) => 0.3 + noise(x, y);
+/** 상자 왼쪽부터 세로줄 순서로 상자의 ratio 만큼을 dz 만큼 옮긴다 */
+const strip = (ratio: number, dz: number) => {
+  const count = Math.round(ratio * (BOX.x1 - BOX.x0) * (BOX.y1 - BOX.y0));
+  const rows = BOX.y1 - BOX.y0;
+  return (x: number, y: number) => {
+    const i = (x - BOX.x0) * rows + (y - BOX.y0);
+    const inBox = x >= BOX.x0 && x < BOX.x1 && y >= BOX.y0 && y < BOX.y1;
+    return noisyFlat(x, y) + (inBox && i < count ? dz : 0);
+  };
+};
+
+const SURFACES: [string, (x: number, y: number) => number, 'flat' | 'live'][] = [
+  ['잡음 있는 평면', noisyFlat, 'flat'],
+  ['평면 + 15% 가 20mm 앞(엄지)', strip(0.15, -0.02), 'flat'],
+  ['평면 + 10% 가 60mm 앞', strip(0.1, -0.06), 'flat'],
+  ['평면 + 10% 가 100mm 뒤(가장자리 뒤 몸)', strip(0.1, 0.1), 'flat'],
+  ['평면 + 19% 가 50mm 뒤', strip(0.19, 0.05), 'flat'],
+  ['굴곡 있는 면', bowl(0.00004), 'live'],
+  ['잡음 있는 굴곡 면', (x, y) => bowl(0.00004)(x, y) + noise(x, y), 'live'],
+  // trimmedRmsM 약 4.3mm. 실기기 실제 얼굴의 가장 낮은 값(4.2mm) 근처
+  ['굴곡이 얕은 잡음 있는 면', (x, y) => bowl(0.000036)(x, y) + noise(x, y), 'live'],
+];
+
+for (const [name, z, expected] of SURFACES) {
+  test(`judgeDepth: ${name} → ${expected}`, () => {
+    const data = frame(z);
+    const m = measureDepth(data, W, BOX);
+    assert.equal(judgeDepth(data, W, BOX), expected, `trimmedRmsM=${m.trimmedRmsM}`);
+  });
+}
+
+// 지금 규칙으로는 못 막는다: 단차 trimmedRmsM 5.42mm 가 얕은 굴곡 면 4.3mm 보다 커서 어떤 FLAT_RMS_M 로도 둘을 가를 수 없다(final-fix-report.md)
+test('judgeDepth: 30mm 단차가 있는 두 평면은 live 가 아니다', { todo: '단차와 얼굴을 RMS 로 가를 수 없음' }, () => {
+  const data = frame((x, y) => noisyFlat(x, y) + (x < CX ? 0.03 : 0));
+  assert.notEqual(judgeDepth(data, W, BOX), 'live', `trimmedRmsM=${measureDepth(data, W, BOX).trimmedRmsM}`);
+});
+
+test('judgeDepth: 0.6m 보다 먼 얼굴은 unknown', () => {
+  assert.equal(
+    judgeDepth(
+      frame((x, y) => bowl(0.00004)(x, y) + 0.52),
+      W,
+      BOX,
+    ),
+    'unknown',
+  );
+});
+
+test('measureDepth: 남긴 점의 깊이 중앙값과 잘라 낸 RMS 를 돌려준다', () => {
+  const m = measureDepth(frame(strip(0.15, -0.02)), W, BOX);
+  assert.ok(Math.abs(m.medianM - 0.3) < 0.002);
+  assert.ok(m.trimmedRmsM < m.rmsM);
+  const empty = measureDepth(
+    frame(() => 0),
+    W,
+    BOX,
+  );
+  assert.ok(Number.isNaN(empty.medianM) && Number.isNaN(empty.trimmedRmsM));
+});
+
+test('isSameBox: 같은 상자·조금 움직인 상자는 같고, 중심이 폭의 0.6배 움직이면 다르다', () => {
+  const box = { x: 100, y: 200, width: 200, height: 260 };
+  assert.equal(isSameBox(box, box), true);
+  assert.equal(isSameBox(box, { ...box, x: 130, y: 190 }), true);
+  assert.equal(isSameBox(box, { ...box, x: 100 + 0.6 * 200 }), false);
 });
 
 test('depthBoxFromCamera: 카메라 좌표를 회전 없이 깊이 픽셀로 옮긴다', () => {
