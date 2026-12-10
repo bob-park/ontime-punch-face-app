@@ -156,7 +156,8 @@ export default function LivenessGuide({ view, faceVisible, failed }: Readonly<Li
 
   return (
     <View className="flex-1" pointerEvents="none">
-      <View className="items-center px-5" accessibilityLiveRegion="polite">
+      {/* 위·아래 안내는 띄워 두어, 문구가 나타나거나 바뀌어도 가운데 안내선이 움직이지 않게 한다 */}
+      <View className="absolute inset-x-0 top-0 z-10 items-center px-5" accessibilityLiveRegion="polite">
         {prompting && (
           <View className="items-center gap-1 rounded-2xl bg-black/50 px-6 py-3">
             <View className="flex-row items-center gap-3">
@@ -194,7 +195,7 @@ export default function LivenessGuide({ view, faceVisible, failed }: Readonly<Li
         </View>
       </View>
 
-      <View className="items-center p-8">
+      <View className="absolute inset-x-0 bottom-0 items-center p-8">
         {!view && !failed && (
           <View className="items-center gap-1 rounded-2xl bg-black/50 px-6 py-3">
             <Text className="text-xl font-semibold text-white">{t('capture.guide')}</Text>
