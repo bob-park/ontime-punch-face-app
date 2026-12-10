@@ -48,7 +48,7 @@ export default function Home() {
   const { width, height } = useWindowDimensions();
   const tall = height >= MIN_COLUMN_HEIGHT;
   const { colorScheme } = useColorScheme();
-  const { coords, address, status } = useCurrentLocation();
+  const { address, status } = useCurrentLocation();
 
   const isDark = colorScheme === 'dark';
   const iconColor = isDark ? '#9e9e9e' : '#474747';
@@ -67,10 +67,7 @@ export default function Home() {
   };
 
   const locationText =
-    address ??
-    (coords
-      ? `${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)}`
-      : t(locationBlocked ? 'home.locationUnknown' : 'home.locationLoading'));
+    address ?? t(locationBlocked || address === null ? 'home.locationUnknown' : 'home.locationLoading');
 
   const info = (
     <>

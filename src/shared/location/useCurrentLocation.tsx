@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import * as Location from 'expo-location';
 
+import { formatAddress } from '@/utils/address';
 import type { Coords } from '@/utils/punch';
 import withTimeout from '@/utils/withTimeout';
 
@@ -11,25 +12,14 @@ const POSITION_TIMEOUT_MS = 8_000;
 
 type LocationStatus = 'loading' | 'ready' | 'denied' | 'unavailable';
 
-function toAddress(place?: Location.LocationGeocodedAddress) {
-  if (!place) {
-    return undefined;
-  }
-
-  const road = [place.street, place.streetNumber].filter(Boolean).join(' ') || place.name;
-  const parts = [place.region, place.city, place.district, road].filter(Boolean);
-
-  // 시/도 이름과 시 이름이 같은 지역(서울 등)의 중복 제거
-  return [...new Set(parts)].join(' ') || undefined;
-}
-
 export default function useCurrentLocation() {
   // ref
   const cacheRef = useRef<{ coords: Coords; at: number } | undefined>(undefined);
 
   // state
   const [coords, setCoords] = useState<Coords>();
-  const [address, setAddress] = useState<string>();
+  // undefined: 아직 모름, null: 주소 변환 실패
+  const [address, setAddress] = useState<string | null>();
   const [status, setStatus] = useState<LocationStatus>('loading');
 
   // useEffect
@@ -46,8 +36,9 @@ export default function useCurrentLocation() {
     setStatus('ready');
 
     Location.reverseGeocodeAsync(next)
-      .then(([place]) => setAddress(toAddress(place)))
-      .catch(() => {});
+      // 변환이 실패해도 먼저 받아 둔 주소는 지우지 않는다
+      .then(([place]) => setAddress((prev) => formatAddress(place) ?? prev ?? null))
+      .catch(() => setAddress((prev) => prev ?? null));
 
     return next;
   };
