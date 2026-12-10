@@ -62,6 +62,12 @@
     "failedTitle": "Follow the prompts and try again",
     "failedBody": "Nothing was recorded."
   },
+  "depth": {
+    "spoofTitle": "Photos and screens can't be used to clock in or out",
+    "spoofBody": "Nothing was recorded.",
+    "unknownTitle": "Couldn't verify your face",
+    "unknownBody": "Please try again in the centre of the screen."
+  },
   "result": {
     "title": "{{kind}} recorded for {{count}}",
     "titleNone": "No one was recorded",

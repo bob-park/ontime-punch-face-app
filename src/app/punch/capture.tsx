@@ -7,17 +7,19 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Ionicons } from '@expo/vector-icons';
 
+import CaptureRejectBanner from '@/domain/attendance/components/CaptureRejectBanner';
 import LivenessGuide from '@/domain/attendance/components/LivenessGuide';
 import { PunchResult, usePunch } from '@/domain/attendance/queries/punch';
 import FaceCamera, { CapturedPhoto } from '@/shared/components/camera/FaceCamera';
 import type { LivenessView } from '@/shared/components/camera/FaceCamera.types';
 import { CAPTURE_IDLE_TIMEOUT_MS } from '@/shared/components/camera/constants';
+import useFrontDepthDevice from '@/shared/components/camera/useFrontDepthDevice';
 import LoadingRing from '@/shared/components/loading/LoadingRing';
 import { SafeAreaView } from '@/shared/components/safe-area/SafeAreaView';
 import usePunchSound from '@/shared/sound/usePunchSound';
+import { useStore } from '@/shared/store/rootStore';
 import type { PunchKind } from '@/utils/punch';
 
-import { useColorScheme } from 'nativewind';
 import { useTranslation } from 'react-i18next';
 
 const FAILURE_NOTICE_MS = 2_000;
@@ -26,6 +28,14 @@ const FAILURE_KEYS: Record<Exclude<PunchResult, 'done'>, string> = {
   'no-face': 'capture.noFace',
   'no-location': 'capture.noLocation',
   error: 'capture.error',
+};
+
+type Rejection = 'liveness' | 'flat' | 'unknown';
+
+const REJECT_KEYS: Record<Rejection, { title: string; body: string }> = {
+  liveness: { title: 'liveness.failedTitle', body: 'liveness.failedBody' },
+  flat: { title: 'depth.spoofTitle', body: 'depth.spoofBody' },
+  unknown: { title: 'depth.unknownTitle', body: 'depth.unknownBody' },
 };
 
 export default function PunchCapture() {
@@ -37,34 +47,39 @@ export default function PunchCapture() {
   const [captured, setCaptured] = useState<boolean>(false);
   const [failure, setFailure] = useState<Exclude<PunchResult, 'done'>>();
   const [livenessView, setLivenessView] = useState<LivenessView>();
-  const [livenessFailed, setLivenessFailed] = useState<boolean>(false);
+  const [rejected, setRejected] = useState<Rejection>();
   // 지시가 진행될 때마다(phase·순번 변화) 늘려 대기 시간 초과를 다시 센다
   const [livenessProgress, setLivenessProgress] = useState<number>(0);
 
+  // store
+  const depthCheck = useStore((store) => store.depthCheck);
+
   // hooks
   const { t } = useTranslation();
-  const { colorScheme } = useColorScheme();
   const router = useRouter();
   const params = useLocalSearchParams<{ kind?: string }>();
   const kind: PunchKind = params.kind === 'OUT' ? 'OUT' : 'IN';
   const { play } = usePunchSound();
+  const depthDevice = useFrontDepthDevice();
+  // 저장된 설정이 켜져 있어도 전면 깊이 카메라가 없으면 지시로 돌아간다
+  const useDepth = depthCheck && !!depthDevice;
 
   // queries
   const { punch } = usePunch();
 
   // useEffect
   useEffect(() => {
-    if (captured || livenessFailed) {
+    if (captured || rejected) {
       return;
     }
 
     const timeoutId = setTimeout(() => router.back(), CAPTURE_IDLE_TIMEOUT_MS);
 
     return () => clearTimeout(timeoutId);
-  }, [captured, livenessFailed, livenessProgress]);
+  }, [captured, rejected, livenessProgress]);
 
   useEffect(() => {
-    if (!livenessFailed) {
+    if (!rejected) {
       return;
     }
 
@@ -72,13 +87,13 @@ export default function PunchCapture() {
 
     // accessibilityLiveRegion 은 Android 전용이라 iOS 는 직접 읽어 준다
     if (Platform.OS === 'ios') {
-      AccessibilityInfo.announceForAccessibility(t('liveness.failedTitle'));
+      AccessibilityInfo.announceForAccessibility(t(REJECT_KEYS[rejected].title));
     }
 
     const timeoutId = setTimeout(() => router.back(), FAILURE_NOTICE_MS);
 
     return () => clearTimeout(timeoutId);
-  }, [livenessFailed]);
+  }, [rejected]);
 
   // handle
   // active 가 false 가 되면 카메라는 onLivenessChange(undefined) 를 부르지 않으므로 여기서 지운다
@@ -122,18 +137,22 @@ export default function PunchCapture() {
   const handleLivenessFail = useCallback(() => {
     livenessViewRef.current = undefined;
     setLivenessView(undefined);
-    setLivenessFailed(true);
+    setRejected('liveness');
   }, []);
+
+  const handleDepthReject = useCallback((verdict: 'flat' | 'unknown') => setRejected(verdict), []);
 
   return (
     <View className="flex size-full bg-black">
       <FaceCamera
-        active={!captured && !livenessFailed}
-        liveness
+        active={!captured && !rejected}
+        depth={useDepth}
+        liveness={!useDepth}
         onFaceVisibleChange={setFaceVisible}
         onCapture={handleCapture}
         onLivenessChange={handleLivenessChange}
         onLivenessFail={handleLivenessFail}
+        onDepthReject={handleDepthReject}
       />
 
       <SafeAreaView className="absolute inset-0" pointerEvents="box-none">
@@ -152,30 +171,11 @@ export default function PunchCapture() {
           </View>
         </View>
 
-        {livenessFailed && (
-          <View className="px-5" pointerEvents="none">
-            {/* 카메라 위에서도 읽히도록 불투명한 바탕 위에 오류 muted 색을 얹는다 */}
-            <View className="bg-body dark:bg-body-dark overflow-hidden rounded-2xl">
-              <View
-                className="bg-error-muted dark:bg-error-muted-dark flex-row items-center gap-4 px-5 py-4"
-                accessibilityRole="alert"
-                accessibilityLiveRegion="assertive"
-              >
-                <Ionicons name="warning" size={32} color={colorScheme === 'dark' ? '#ffaea7' : '#a81c23'} />
-                <View className="shrink gap-0.5">
-                  <Text className="text-error-text dark:text-error-text-dark text-xl font-semibold">
-                    {t('liveness.failedTitle')}
-                  </Text>
-                  <Text className="text-error-text dark:text-error-text-dark text-base">
-                    {t('liveness.failedBody')}
-                  </Text>
-                </View>
-              </View>
-            </View>
-          </View>
+        {rejected && (
+          <CaptureRejectBanner title={t(REJECT_KEYS[rejected].title)} body={t(REJECT_KEYS[rejected].body)} />
         )}
 
-        {!captured && <LivenessGuide view={livenessView} faceVisible={faceVisible} failed={livenessFailed} />}
+        {!captured && <LivenessGuide view={livenessView} faceVisible={faceVisible} failed={!!rejected} />}
       </SafeAreaView>
 
       {captured && (
