@@ -12,6 +12,9 @@ import { type PunchOutcome, UNREGISTERED } from '@/utils/punch';
 import cx from 'classnames';
 import { useTranslation } from 'react-i18next';
 
+// 이름표 높이(28) + 테두리와의 간격(4)
+const LABEL_SPACE = 32;
+
 export default function PunchPhoto({ punch }: Readonly<{ punch: LastPunch }>) {
   // state
   const [view, setView] = useState<Size>();
@@ -51,6 +54,8 @@ export default function PunchPhoto({ punch }: Readonly<{ punch: LastPunch }>) {
       {view &&
         punch.outcomes.map((outcome, index) => {
           const box = scaleBox(outcome.face.box, punch.photo, view);
+          // 얼굴이 사진 아래쪽이라 이름표가 잘리면 테두리 위에 붙인다
+          const labelAbove = box.y + box.height + LABEL_SPACE > view.height;
 
           return (
             <View
@@ -67,7 +72,10 @@ export default function PunchPhoto({ punch }: Readonly<{ punch: LastPunch }>) {
                 })}
               />
               {/* 이름표가 얼굴 테두리 폭에 갇혀 잘리지 않도록, 좌우로 사진 폭만큼 넓힌 칸 가운데에 둔다 */}
-              <View className="absolute top-full mt-1 items-center" style={{ left: -view.width, right: -view.width }}>
+              <View
+                className={cx('absolute items-center', labelAbove ? 'bottom-full mb-1' : 'top-full mt-1')}
+                style={{ left: -view.width, right: -view.width }}
+              >
                 <View
                   className={cx('rounded-lg px-2.5 py-1', {
                     'bg-success': outcome.status === 'recorded',
