@@ -57,6 +57,8 @@
     "titleNone": "No one was recorded",
     "unregisteredTag": "Unregistered face",
     "unregistered": "Unregistered face · not recorded",
+    "skippedTag": "Not recorded",
+    "skipped": "One person at a time · not recorded",
     "noClockInToday": "No clock-in record today. Clock in first.",
     "failed": "Couldn't record. Try again.",
     "back": "Tap anywhere to go back",

@@ -52,22 +52,29 @@ test('pickTodayRecordId: 오늘 기록 중 마지막 것', () => {
   assert.equal(pickTodayRecordId([{ id: '1', workingDate: '2026-12-08' }], TODAY), undefined);
 });
 
-test('출근: 등록된 사람만 기록하고 한 명의 실패가 다른 사람을 막지 않는다', async () => {
-  const { api, calls } = fakeApi({
-    clockIn: async (req) => {
-      if (req.userUniqueId === B) throw Object.assign(new Error('conflict'), { detail: '이미 출근' });
-    },
-  });
+test('출근: 크기가 같으면 앞의 얼굴만 기록하고 나머지는 미등록이어도 skipped', async () => {
+  const { api, calls } = fakeApi();
 
   const outcomes = await recordPunches('IN', [face(A), face(UNREGISTERED), face(B)], coords, TODAY, api);
 
   assert.deepEqual(
     outcomes.map((o) => o.status),
-    ['recorded', 'unregistered', 'failed'],
+    ['recorded', 'skipped', 'skipped'],
   );
-  assert.equal(outcomes[2].status === 'failed' && outcomes[2].reason, '이미 출근');
-  assert.equal(calls.clockIn.length, 2);
+  assert.equal(calls.clockIn.length, 1);
   assert.deepEqual(calls.clockIn[0], { userUniqueId: A, workType: 'OFFICE', ...coords });
+});
+
+test('출근: 서버 실패 사유를 결과에 담는다', async () => {
+  const { api } = fakeApi({
+    clockIn: async () => {
+      throw Object.assign(new Error('conflict'), { detail: '이미 출근' });
+    },
+  });
+
+  const [outcome] = await recordPunches('IN', [face(A)], coords, TODAY, api);
+
+  assert.equal(outcome.status === 'failed' && outcome.reason, '이미 출근');
 });
 
 test('퇴근: 어제 기록만 있으면 서버에 퇴근을 보내지 않는다', async () => {
@@ -91,11 +98,10 @@ test('퇴근: 오늘 출근 기록의 id 로 퇴근한다', async () => {
   assert.deepEqual(calls.clockOut, [{ userUniqueId: A, attendanceRecordId: '13286', ...coords }]);
 });
 
-test('퇴근: 기록 조회가 실패한 사람만 실패한다', async () => {
-  const { api } = fakeApi({
-    getRecords: async (req) => {
-      if (req.userUniqueId === A) throw new Error('boom');
-      return [{ id: '7', workingDate: TODAY, clockInTime: '2026-12-09T08:51:00' }];
+test('퇴근: 기록 조회가 실패하면 실패하고, 다른 얼굴은 대신 기록하지 않는다', async () => {
+  const { api, calls } = fakeApi({
+    getRecords: async () => {
+      throw new Error('boom');
     },
   });
 
@@ -103,9 +109,11 @@ test('퇴근: 기록 조회가 실패한 사람만 실패한다', async () => {
 
   assert.deepEqual(
     outcomes.map((o) => o.status),
-    ['failed', 'recorded'],
+    ['failed', 'skipped'],
   );
   assert.equal(outcomes[0].status === 'failed' && outcomes[0].reason, 'boom');
+  assert.equal(calls.getRecords.length, 1);
+  assert.equal(calls.clockOut.length, 0);
 });
 
 test('soundFor: 한 명이라도 기록되면 성공음', () => {
@@ -264,4 +272,36 @@ test('출근: 오늘 기록이 있어도 출근 시각이 없으면(미리 만�
 
   assert.equal(outcome.status, 'recorded');
   assert.equal(calls.clockIn.length, 1);
+});
+
+const sized = (userUniqueId: string, side: number): RecognizedFace => ({
+  userUniqueId,
+  similarity: 0.9,
+  box: { x: 0, y: 0, width: side, height: side },
+});
+
+test('가장 큰 얼굴 한 명만 기록하고 나머지는 skipped', async () => {
+  const { api, calls } = fakeApi();
+  const outcomes = await recordPunches('IN', [sized(A, 10), sized(B, 30)], coords, TODAY, api);
+  assert.deepEqual(
+    outcomes.map((o) => o.status),
+    ['skipped', 'recorded'],
+  );
+  assert.equal(calls.clockIn.length, 1);
+  assert.equal((calls.clockIn[0] as { userUniqueId: string }).userUniqueId, B);
+  assert.equal(calls.getRecords.length, 1);
+});
+
+test('가장 큰 얼굴이 미등록이면 아무도 기록하지 않는다', async () => {
+  const { api, calls } = fakeApi();
+  const outcomes = await recordPunches('IN', [sized(UNREGISTERED, 30), sized(A, 10)], coords, TODAY, api);
+  assert.deepEqual(
+    outcomes.map((o) => o.status),
+    ['unregistered', 'skipped'],
+  );
+  assert.equal(calls.clockIn.length, 0);
+});
+
+test('skipped 만 있으면 실패음', () => {
+  assert.equal(soundFor([{ face: sized(A, 10), status: 'skipped' }]), 'failure');
 });

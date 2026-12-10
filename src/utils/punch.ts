@@ -28,6 +28,8 @@ export interface PunchTimes {
 export type PunchOutcome =
   | ({ face: RecognizedFace; status: 'recorded' } & PunchTimes)
   | { face: RecognizedFace; status: 'unregistered' }
+  /** 가장 큰 얼굴이 아니어서 기록하지 않은 사람 */
+  | { face: RecognizedFace; status: 'skipped' }
   | { face: RecognizedFace; status: 'failed'; reason: string };
 export interface PunchApi {
   clockIn(req: { userUniqueId: string; workType: 'OFFICE' } & Coords): Promise<PunchTimes | void>;
@@ -57,7 +59,10 @@ export function errorReason(error: unknown): string {
   return 'UNKNOWN';
 }
 
-/** faces 와 같은 순서로 결과를 돌려준다. 한 사람의 실패가 다른 사람을 막지 않으며 reject 하지 않는다. */
+/**
+ * faces 와 같은 순서로 결과를 돌려준다. reject 하지 않는다.
+ * 위조 검사는 맨 앞 사람(가장 큰 얼굴, 같으면 앞의 것)만 하므로 그 한 명만 처리하고 나머지는 서버 호출 없이 skipped.
+ */
 export function recordPunches(
   kind: PunchKind,
   faces: RecognizedFace[],
@@ -65,9 +70,16 @@ export function recordPunches(
   today: string,
   api: PunchApi,
 ): Promise<PunchOutcome[]> {
+  const area = ({ box }: RecognizedFace) => box.width * box.height;
+  const largest = faces.reduce((max, f, i) => (area(f) > area(faces[max]) ? i : max), 0);
+
   return Promise.all(
-    faces.map(async (face): Promise<PunchOutcome> => {
+    faces.map(async (face, index): Promise<PunchOutcome> => {
       const { userUniqueId } = face;
+
+      if (index !== largest) {
+        return { face, status: 'skipped' };
+      }
 
       if (userUniqueId === UNREGISTERED) {
         return { face, status: 'unregistered' };

@@ -15,7 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 import UserAvatar from '@/shared/components/avatar/UserAvatar';
 import dayjs from '@/shared/dayjs';
-import { type PunchKind, type PunchOutcome, earlyLeaveMinutes, failureMessageKey } from '@/utils/punch';
+import { type PunchKind, type PunchOutcome, UNREGISTERED, earlyLeaveMinutes, failureMessageKey } from '@/utils/punch';
 
 import cx from 'classnames';
 import { useColorScheme } from 'nativewind';
@@ -74,6 +74,9 @@ export default function PunchOutcomeCard({ outcome, name, kind, at, index }: Rea
 
   const recorded = outcome.status === 'recorded';
   const unregistered = outcome.status === 'unregistered';
+  const skipped = outcome.status === 'skipped';
+  // skipped 는 미등록 얼굴일 수도 있다
+  const anonymous = outcome.face.userUniqueId === UNREGISTERED;
   const punchLabel = t(kind === 'IN' ? 'punch.in' : 'punch.out');
 
   const time = (value: string) => dayjs(value).format('HH:mm');
@@ -99,11 +102,13 @@ export default function PunchOutcomeCard({ outcome, name, kind, at, index }: Rea
         : `${time(at)} ${punchLabel}`
     : unregistered
       ? t('result.unregistered')
-      : outcome.status === 'failed'
-        ? failureKey
-          ? t(failureKey)
-          : outcome.reason
-        : t('result.failed');
+      : skipped
+        ? t('result.skipped')
+        : outcome.status === 'failed'
+          ? failureKey
+            ? t(failureKey)
+            : outcome.reason
+          : t('result.failed');
 
   return (
     <Animated.View
@@ -114,19 +119,21 @@ export default function PunchOutcomeCard({ outcome, name, kind, at, index }: Rea
       style={cardStyle}
     >
       <UserAvatar
-        userUniqueId={unregistered ? undefined : outcome.face.userUniqueId}
-        name={unregistered ? '?' : name}
+        userUniqueId={anonymous ? undefined : outcome.face.userUniqueId}
+        name={anonymous ? '?' : name}
         size={52}
       />
       <View className="flex-1">
         <Text className="text-content dark:text-content-dark text-xl font-semibold" numberOfLines={1}>
-          {unregistered ? t('result.unregisteredTag') : (name ?? outcome.face.userUniqueId)}
+          {anonymous
+            ? t(skipped ? 'result.skippedTag' : 'result.unregisteredTag')
+            : (name ?? outcome.face.userUniqueId)}
         </Text>
         <Text
           className={cx('text-base', {
             'text-content-secondary dark:text-content-secondary-dark': recorded && !early,
             'text-warning-text dark:text-warning-text-dark font-semibold': early,
-            'text-warning-text dark:text-warning-text-dark': unregistered,
+            'text-warning-text dark:text-warning-text-dark': unregistered || skipped,
             'text-error-text dark:text-error-text-dark': outcome.status === 'failed',
           })}
         >

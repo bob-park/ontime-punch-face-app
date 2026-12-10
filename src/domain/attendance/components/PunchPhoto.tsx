@@ -7,7 +7,7 @@ import { Image } from 'expo-image';
 import type { LastPunch } from '@/domain/attendance/store/attendance.state';
 import dayjs from '@/shared/dayjs';
 import { type Size, scaleBox } from '@/utils/faceBox';
-import type { PunchOutcome } from '@/utils/punch';
+import { type PunchOutcome, UNREGISTERED } from '@/utils/punch';
 
 import cx from 'classnames';
 import { useTranslation } from 'react-i18next';
@@ -25,7 +25,15 @@ export default function PunchPhoto({ punch }: Readonly<{ punch: LastPunch }>) {
       return t('result.unregisteredTag');
     }
 
+    if (outcome.status === 'skipped' && outcome.face.userUniqueId === UNREGISTERED) {
+      return t('result.skippedTag');
+    }
+
     const name = punch.names[outcome.face.userUniqueId] ?? outcome.face.userUniqueId;
+
+    if (outcome.status === 'skipped') {
+      return `${name} · ${t('result.skippedTag')}`;
+    }
 
     if (outcome.status === 'failed') {
       return name;
@@ -54,7 +62,7 @@ export default function PunchPhoto({ punch }: Readonly<{ punch: LastPunch }>) {
               <View
                 className={cx('flex-1 rounded-xl border-[3px]', {
                   'border-success-dark': outcome.status === 'recorded',
-                  'border-warning': outcome.status === 'unregistered',
+                  'border-warning': outcome.status === 'unregistered' || outcome.status === 'skipped',
                   'border-error-dark': outcome.status === 'failed',
                 })}
               />
@@ -63,14 +71,14 @@ export default function PunchPhoto({ punch }: Readonly<{ punch: LastPunch }>) {
                 <View
                   className={cx('rounded-lg px-2.5 py-1', {
                     'bg-success': outcome.status === 'recorded',
-                    'bg-warning': outcome.status === 'unregistered',
+                    'bg-warning': outcome.status === 'unregistered' || outcome.status === 'skipped',
                     'bg-error': outcome.status === 'failed',
                   })}
                 >
                   <Text
                     className={cx(
                       'text-sm font-semibold',
-                      outcome.status === 'unregistered' ? 'text-black' : 'text-white',
+                      outcome.status === 'unregistered' || outcome.status === 'skipped' ? 'text-black' : 'text-white',
                     )}
                   >
                     {handleLabel(outcome)}
