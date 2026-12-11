@@ -36,13 +36,14 @@ const announce = (message: string) => {
 // 안내를 보여 준 뒤 화면을 닫는다. 돌려주는 함수를 부르면 닫지 않는다
 const closeAfterNotice = (close: () => void) => {
   let cancelled = false;
-  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  // 화면 읽기 여부를 알 수 없어도 닫히도록 먼저 기본 시간으로 건다
+  let timeoutId = setTimeout(close, FAILURE_NOTICE_MS);
 
   AccessibilityInfo.isScreenReaderEnabled()
-    .catch(() => false)
     .then((screenReader) => {
-      if (!cancelled) {
-        timeoutId = setTimeout(close, FAILURE_NOTICE_MS * (screenReader ? SCREEN_READER_NOTICE_SCALE : 1));
+      if (screenReader && !cancelled) {
+        clearTimeout(timeoutId);
+        timeoutId = setTimeout(close, FAILURE_NOTICE_MS * SCREEN_READER_NOTICE_SCALE);
       }
     })
     .catch(() => {});
@@ -71,6 +72,7 @@ const REJECT_KEYS: Record<Rejection, { title: string; body?: string }> = {
 export default function PunchCapture() {
   // ref
   const livenessViewRef = useRef<LivenessView>(undefined);
+  const cancelCloseRef = useRef<() => void>(undefined);
 
   // state
   const [faceVisible, setFaceVisible] = useState<boolean>(false);
@@ -124,6 +126,9 @@ export default function PunchCapture() {
     return closeAfterNotice(() => router.back());
   }, [rejected]);
 
+  // 실패 안내 중에 화면을 나가면 뒤늦게 router.back() 이 불리지 않게 한다
+  useEffect(() => () => cancelCloseRef.current?.(), []);
+
   const rejectBody = rejected && REJECT_KEYS[rejected].body;
 
   // handle
@@ -147,7 +152,7 @@ export default function PunchCapture() {
 
     setFailure(result);
     announce(t(FAILURE_KEYS[result]));
-    closeAfterNotice(() => router.back());
+    cancelCloseRef.current = closeAfterNotice(() => router.back());
   };
 
   // callback
