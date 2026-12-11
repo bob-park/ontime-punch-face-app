@@ -38,8 +38,12 @@ test('zustand persist: 버전 없이 저장된 depthCheck 가 version 1 스토�
   const items = new Map<string, string>();
   const storage = createJSONStorage(() => ({
     getItem: (name: string) => items.get(name) ?? null,
-    setItem: (name: string, value: string) => void items.set(name, value),
-    removeItem: (name: string) => void items.delete(name),
+    setItem: (name: string, value: string) => {
+      items.set(name, value);
+    },
+    removeItem: (name: string) => {
+      items.delete(name);
+    },
   }));
 
   // 업데이트 전 스토어: version 옵션이 없었다
