@@ -288,8 +288,9 @@ export default function Info() {
                 );
               })}
             </View>
+            {/* 설명이 한 줄이든 두 줄이든 카드 높이가 같도록 두 줄 자리(text-sm 줄 높이 20 × 2)를 잡아 둔다 */}
             <Text
-              className="text-content-secondary dark:text-content-secondary-dark text-center text-sm"
+              className="text-content-secondary dark:text-content-secondary-dark min-h-10 text-center text-sm"
               lineBreakStrategyIOS="hangul-word"
               textBreakStrategy="balanced"
             >
