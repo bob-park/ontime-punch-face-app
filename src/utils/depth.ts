@@ -22,6 +22,20 @@ export const DEPTH = {
 
 export type DepthVerdict = 'live' | 'flat' | 'unknown';
 
+export interface DepthMeasure {
+  points: number;
+  validRatio: number;
+  medianM: number;
+  rangeM: number;
+  rmsM: number;
+  trimmedRmsM: number;
+  /** 측정용. 두 평면으로 가장 잘 나눴을 때 가까운 평면 잔차가 작은 1 − TRIM_RATIO 점의 RMS */
+  twoPlaneRmsM: number;
+}
+
+// 두 평면 측정에서 처음 맞춤 뒤 다시 나눠 맞추는 최대 횟수
+const TWO_PLANE_ROUNDS = 5;
+
 /** 깊이 픽셀 좌표. x1, y1 은 포함하지 않는 끝 */
 export interface DepthBox {
   x0: number;
@@ -118,23 +132,70 @@ function planeRms(u: Float64Array, v: Float64Array, z: Float64Array, use: Uint8A
 }
 
 /**
+ * 처음 나눈 두 무리(inA[i] 가 1 / 0)에 평면을 하나씩 맞추고, 점마다 잔차가 작은 평면으로 다시 나눠 맞추기를
+ * 최대 TWO_PLANE_ROUNDS 번 한다(바뀐 점이 없으면 멈춘다). 마지막으로 맞춘 두 평면에 대해 점마다 가까운 평면의
+ * 잔차를 구하고 작은 keep 개의 RMS 를 돌려준다. 한 번도 두 평면을 맞추지 못하면 NaN. inA 를 고쳐 쓴다.
+ */
+function twoPlaneRms(u: Float64Array, v: Float64Array, z: Float64Array, inA: Uint8Array, keep: number): number {
+  'worklet';
+  const n = z.length;
+  const inB = new Uint8Array(n);
+  const pa = new Float64Array(3);
+  const pb = new Float64Array(3);
+  const best = new Float64Array(6);
+  let fitted = false;
+  for (let round = 0; ; round += 1) {
+    let countA = 0;
+    for (let i = 0; i < n; i += 1) {
+      inB[i] = 1 - inA[i];
+      countA += inA[i];
+    }
+    if (countA < 3 || n - countA < 3 || !fitPlane(u, v, z, inA, pa) || !fitPlane(u, v, z, inB, pb)) break;
+    best.set(pa, 0);
+    best.set(pb, 3);
+    fitted = true;
+    if (round === TWO_PLANE_ROUNDS) break;
+    let changed = false;
+    for (let i = 0; i < n; i += 1) {
+      const ra = Math.abs(z[i] - (pa[0] * u[i] + pa[1] * v[i] + pa[2]));
+      const rb = Math.abs(z[i] - (pb[0] * u[i] + pb[1] * v[i] + pb[2]));
+      const a = ra <= rb ? 1 : 0;
+      if (a !== inA[i]) {
+        inA[i] = a;
+        changed = true;
+      }
+    }
+    if (!changed) break;
+  }
+  if (!fitted) return NaN;
+
+  const residuals = new Float64Array(n);
+  for (let i = 0; i < n; i += 1) {
+    const ra = Math.abs(z[i] - (best[0] * u[i] + best[1] * v[i] + best[2]));
+    const rb = Math.abs(z[i] - (best[3] * u[i] + best[4] * v[i] + best[5]));
+    residuals[i] = Math.min(ra, rb);
+  }
+  residuals.sort();
+  let sse = 0;
+  for (let i = 0; i < keep; i += 1) sse += residuals[i] * residuals[i];
+  return Math.sqrt(sse / keep);
+}
+
+/**
  * 상자 안의 유효 점(유한, 0 초과이고 깊이 중앙값에서 MAX_RANGE_M 이내) 수·비율, 깊이 중앙값,
  * 상위 10% − 하위 10% 깊이 차, 최소제곱 평면 z = a·x + b·y + c 의 RMS 잔차(rmsM, 전체 점)와
  * 평면에 가장 잘 맞는 1 − TRIM_RATIO 의 점만으로 다시 맞춘 RMS 잔차(trimmedRmsM).
+ * 두 평면으로 나눠 맞춘 RMS(twoPlaneRmsM)는 측정용이고 판정에 쓰지 않는다.
  * 평면을 못 맞추면(유효 점 없음, 행렬식 0) 해당 RMS 는 NaN.
  */
-export function measureDepth(
-  data: ArrayLike<number>,
-  stride: number,
-  box: DepthBox,
-): { points: number; validRatio: number; medianM: number; rangeM: number; rmsM: number; trimmedRmsM: number } {
+export function measureDepth(data: ArrayLike<number>, stride: number, box: DepthBox): DepthMeasure {
   'worklet';
   const { x0, y0, x1, y1 } = box;
   const area = Math.max(0, x1 - x0) * Math.max(0, y1 - y0);
   // 상자 중심을 원점으로 두어 정규방정식의 수치 오차를 줄인다. 한 줄짜리 상자는 y 가 모두 0 이 되어 행렬식이 정확히 0
   const cx = (x0 + x1 - 1) / 2;
   const cy = (y0 + y1 - 1) / 2;
-  const none = { points: 0, validRatio: 0, medianM: NaN, rangeM: NaN, rmsM: NaN, trimmedRmsM: NaN };
+  const none = { points: 0, validRatio: 0, medianM: NaN, rangeM: NaN, rmsM: NaN, trimmedRmsM: NaN, twoPlaneRmsM: NaN };
 
   // 1) 유효 점(유한, 0 초과)의 깊이 중앙값
   const values = new Float64Array(area);
@@ -185,10 +246,21 @@ export function measureDepth(
   const use = new Uint8Array(n).fill(1);
   const plane = new Float64Array(3);
   if (!fitPlane(u, v, z, use, plane))
-    return { points: n, validRatio: n / area, medianM, rangeM, rmsM: NaN, trimmedRmsM: NaN };
+    return { points: n, validRatio: n / area, medianM, rangeM, rmsM: NaN, trimmedRmsM: NaN, twoPlaneRmsM: NaN };
   const rmsM = planeRms(u, v, z, use, plane);
-
   const keep = n - Math.floor(n * DEPTH.TRIM_RATIO);
+
+  // 4) 두 평면 측정: 한 평면 잔차의 부호로 나눠 시작한 값과 깊이 중앙값 위아래로 나눠 시작한 값 중 작은 쪽
+  const bySign = new Uint8Array(n);
+  const byDepth = new Uint8Array(n);
+  for (let i = 0; i < n; i += 1) {
+    bySign[i] = z[i] - (plane[0] * u[i] + plane[1] * v[i] + plane[2]) < 0 ? 1 : 0;
+    byDepth[i] = z[i] < medianM ? 1 : 0;
+  }
+  const twoA = twoPlaneRms(u, v, z, bySign, keep);
+  const twoB = twoPlaneRms(u, v, z, byDepth, keep);
+  const twoPlaneRmsM = Number.isFinite(twoA) && !(twoB < twoA) ? twoA : twoB;
+
   const residuals = new Float64Array(n);
   let trimmedRmsM = NaN;
   for (let round = 0; round < DEPTH.TRIM_ROUNDS; round += 1) {
@@ -203,7 +275,7 @@ export function measureDepth(
     if (round === DEPTH.TRIM_ROUNDS - 1) trimmedRmsM = planeRms(u, v, z, use, plane);
   }
 
-  return { points: n, validRatio: n / area, medianM, rangeM, rmsM, trimmedRmsM };
+  return { points: n, validRatio: n / area, medianM, rangeM, rmsM, trimmedRmsM, twoPlaneRmsM };
 }
 
 /** 판정할 수 없는 경우는 모두 'unknown'(fail closed). 'live' 는 한 평면으로 설명되지 않는 굴곡이 얼굴 범위 안에 있을 때만 */

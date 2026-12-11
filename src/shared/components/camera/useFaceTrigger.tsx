@@ -17,6 +17,11 @@ import toUploadJpeg, { CapturedPhoto } from './toUploadJpeg';
 
 const FACE_LOST_MS = 400;
 
+interface DepthCheck {
+  verify: () => Promise<DepthVerdict>;
+  confirm: () => boolean;
+}
+
 interface FaceTriggerProps {
   active: boolean;
   liveness?: boolean;
@@ -24,10 +29,11 @@ interface FaceTriggerProps {
   onCapture: (photo: CapturedPhoto) => void;
   onLivenessChange?: (view: LivenessView | undefined) => void;
   onLivenessFail?: () => void;
-  /** 있으면 얼굴 유지로 촬영이 결정됐을 때 'live' 인 경우에만 찍는다 */
-  verify?: () => Promise<DepthVerdict>;
-  /** verify 와 함께 준다. 'live' 뒤 촬영 직전에 false 면 'unknown' 으로 보고 찍지 않는다 */
-  confirm?: () => boolean;
+  /**
+   * 있으면 얼굴 유지로 촬영이 결정됐을 때 verify 가 'live' 이고 촬영 직전 confirm 이 true 인 경우에만 찍는다.
+   * 둘을 한 객체로 받아 재확인을 빠뜨릴 수 없게 한다
+   */
+  depth?: DepthCheck;
   onDepthReject?: (verdict: 'flat' | 'unknown') => void;
   takePhoto: () => Promise<{ filePath: string }>;
 }
@@ -52,8 +58,7 @@ export default function useFaceTrigger({
   onCapture,
   onLivenessChange,
   onLivenessFail,
-  verify,
-  confirm,
+  depth,
   onDepthReject,
   takePhoto,
 }: FaceTriggerProps) {
@@ -121,7 +126,7 @@ export default function useFaceTrigger({
       const photo = await toUploadJpeg(filePath.startsWith('file://') ? filePath : `file://${filePath}`);
 
       // 사진을 찍고 줄이는 사이에 화면을 나갔으면(취소, 시간 초과) 기록을 시작하지 않는다
-      if (!mountedRef.current || ((liveness || verify) && !activeRef.current)) {
+      if (!mountedRef.current || ((liveness || depth) && !activeRef.current)) {
         return;
       }
 
@@ -134,12 +139,12 @@ export default function useFaceTrigger({
   };
 
   // 판정이 'live' 가 아니면(던져도) 찍지 않고 capturedRef 를 그대로 두어 active 가 다시 켜지기 전까지 멈춘다
-  const handleVerifiedCapture = async (check: () => Promise<DepthVerdict>) => {
+  const handleVerifiedCapture = async (check: DepthCheck) => {
     const session = activeSessionRef.current;
     let verdict: DepthVerdict;
 
     try {
-      verdict = await check();
+      verdict = await check.verify();
     } catch (err) {
       console.warn(err);
       verdict = 'unknown';
@@ -150,7 +155,7 @@ export default function useFaceTrigger({
     }
 
     // 판정한 얼굴이 그 사이 바뀌었거나 다른 얼굴이 커졌으면 찍지 않는다
-    if (verdict === 'live' && confirm && !confirm()) {
+    if (verdict === 'live' && !check.confirm()) {
       verdict = 'unknown';
     }
 
@@ -190,8 +195,8 @@ export default function useFaceTrigger({
       capturedRef.current = true;
       clearTimeout(lostTimerRef.current);
 
-      if (verify) {
-        handleVerifiedCapture(verify);
+      if (depth) {
+        handleVerifiedCapture(depth);
       } else {
         handleCapture();
       }

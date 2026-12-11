@@ -133,7 +133,7 @@ function FaceDetectorView({
         if (depth) {
           const { x, y, width: w, height: h } = face.bounds;
           const crowded = faces.some((f) => f !== face && size(f) > size(face) * DEPTH.SECOND_FACE_RATIO);
-          reportRef.current.reportBox?.({ x, y, width: w, height: h }, crowded);
+          reportRef.current.reportBox?.({ x, y, width: w, height: h, ratio: face.bounds.width / width }, crowded);
         }
 
         reportRef.current.reportFace?.(face.bounds.width / width, toFaceSample(face, yawLeftSign));
@@ -229,8 +229,7 @@ function DepthFaceCamera({
     active,
     onFaceVisibleChange,
     onCapture,
-    verify,
-    confirm,
+    depth: { verify, confirm },
     onDepthReject,
     takePhoto: () => photoOutput.capturePhotoToFile({}, {}),
   });

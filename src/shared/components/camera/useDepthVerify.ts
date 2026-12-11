@@ -9,6 +9,8 @@ interface DepthRequest {
   id: number;
   /** 요청한 시각(Date.now()). 로그에 걸린 시간을 남긴다 */
   startedAt: number;
+  /** 요청할 때 얼굴 폭 / 프리뷰 폭. 로그에 남긴다 */
+  faceRatio: number;
   /** 얼굴 상자 안쪽 꼭짓점의 카메라 좌표(0~1) */
   corners: { x: number; y: number }[];
 }
@@ -22,6 +24,9 @@ interface PendingVerify {
   resolve: (verdict: DepthVerdict) => void;
   timer: ReturnType<typeof setTimeout>;
 }
+
+/** 화면 좌표 얼굴 상자와 그 폭 / 프리뷰 폭(트리거가 MIN_FACE_RATIO 와 비교하는 값) */
+export type ReportedBox = ScreenBox & { ratio: number };
 
 // 워클릿 런타임에서 __DEV__ 에 기대지 않도록 값으로 캡처한다
 const LOG_DEPTH = __DEV__;
@@ -38,12 +43,12 @@ const ignoreDroppedFrame = () => {};
  */
 export default function useDepthVerify(cameraRef: RefObject<CameraRef | null>): {
   depthOutput: CameraDepthFrameOutput;
-  reportBox: (box: ScreenBox | undefined, crowded: boolean) => void;
+  reportBox: (box: ReportedBox | undefined, crowded: boolean) => void;
   verify: () => Promise<DepthVerdict>;
   confirm: () => boolean;
 } {
   // ref
-  const boxRef = useRef<ScreenBox | undefined>(undefined);
+  const boxRef = useRef<ReportedBox | undefined>(undefined);
   // 가장 큰 얼굴 넓이의 SECOND_FACE_RATIO 를 넘는 다른 얼굴이 있다
   const crowdedRef = useRef<boolean>(false);
   const verifiedBoxRef = useRef<ScreenBox | undefined>(undefined);
@@ -114,7 +119,7 @@ export default function useDepthVerify(cameraRef: RefObject<CameraRef | null>): 
     [handleFinish],
   );
 
-  const reportBox = useCallback((box: ScreenBox | undefined, crowded: boolean) => {
+  const reportBox = useCallback((box: ReportedBox | undefined, crowded: boolean) => {
     boxRef.current = box;
     crowdedRef.current = crowded;
   }, []);
@@ -164,7 +169,7 @@ export default function useDepthVerify(cameraRef: RefObject<CameraRef | null>): 
       const timer = setTimeout(() => handleFinish(id, 'unknown'), DEPTH.VERIFY_TIMEOUT_MS);
 
       pendingRef.current = { id, box, lives: 0, resolve, timer };
-      setRequest({ id, startedAt: Date.now(), corners });
+      setRequest({ id, startedAt: Date.now(), faceRatio: box.ratio, corners });
     });
   }, [cameraRef, handleFinish]);
 
@@ -204,7 +209,7 @@ export default function useDepthVerify(cameraRef: RefObject<CameraRef | null>): 
 
           if (LOG_DEPTH) {
             console.log(
-              `[depth] ${verdict} ${Date.now() - request.startedAt}ms`,
+              `[depth] ${verdict} ${Date.now() - request.startedAt}ms faceRatio=${request.faceRatio.toFixed(2)}`,
               JSON.stringify(box),
               JSON.stringify(measureDepth(data, stride, box)),
             );

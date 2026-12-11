@@ -205,6 +205,31 @@ test('measureDepth: 남긴 점의 깊이 중앙값과 잘라 낸 RMS 를 돌려�
   assert.ok(Number.isNaN(empty.medianM) && Number.isNaN(empty.trimmedRmsM));
 });
 
+// 두 평면 측정값은 아직 판정에 쓰지 않는다(개발 로그로 실기기 값을 모은다)
+const step = (x: number, y: number) => noisyFlat(x, y) + (x < CX ? 0.03 : 0);
+const TWO_PLANE_FLATS: [string, (x: number, y: number) => number][] = [
+  ['잡음 있는 평면', noisyFlat],
+  ['평면 + 25% 가 20mm 앞(화면 위 엄지)', strip(0.25, -0.02)],
+  ['30mm 단차가 있는 두 평면', step],
+];
+
+for (const [name, z] of TWO_PLANE_FLATS) {
+  test(`measureDepth: ${name} 은 두 평면으로 설명된다`, () => {
+    const m = measureDepth(frame(z), W, BOX);
+    assert.ok(m.twoPlaneRmsM < 0.0015, `twoPlaneRmsM=${m.twoPlaneRmsM}`);
+  });
+}
+
+test('measureDepth: 잡음 있는 굴곡 면의 두 평면 RMS 는 평면들보다 크다', () => {
+  const flats = TWO_PLANE_FLATS.map(([, z]) => measureDepth(frame(z), W, BOX).twoPlaneRmsM);
+  const face = measureDepth(
+    frame((x, y) => bowl(0.00004)(x, y) + noise(x, y)),
+    W,
+    BOX,
+  ).twoPlaneRmsM;
+  assert.ok(Number.isFinite(face) && face > Math.max(...flats), `face=${face} flats=${flats.join(',')}`);
+});
+
 test('isSameBox: 같은 상자·조금 움직인 상자는 같고, 중심이 폭의 0.6배 움직이면 다르다', () => {
   const box = { x: 100, y: 200, width: 200, height: 260 };
   assert.equal(isSameBox(box, box), true);
