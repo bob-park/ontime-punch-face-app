@@ -10,6 +10,7 @@ import createUserSlice from '@/domain/users/store/slice';
 import { UserState } from '@/domain/users/store/users.state';
 import { UserInfo } from '@/shared/providers/auth/AuthProvider';
 import { ThemePreference } from '@/shared/providers/theme/ThemeProvider';
+import { LivenessMode, migrateLivenessMode } from '@/utils/livenessMode';
 
 import { create } from 'zustand';
 import { createJSONStorage, devtools, persist } from 'zustand/middleware';
@@ -27,13 +28,16 @@ export const useStore = create<BoundState>()(
       {
         name: 'ontime-punch-face-app',
         storage: createJSONStorage(() => AsyncStorage),
+        // 버전 0 은 depthCheck(켜짐/꺼짐)만 있었다
+        version: 1,
+        migrate: migrateLivenessMode,
         partialize: (
           state,
         ): {
           userinfo?: UserInfo;
           themePreference?: ThemePreference;
           recentPunches: RecentPunch[];
-          depthCheck: boolean;
+          livenessMode: LivenessMode;
           pin?: StoredPin;
           pinFailures: number;
           pinLockedUntil?: number;
@@ -41,7 +45,7 @@ export const useStore = create<BoundState>()(
           userinfo: state.userinfo,
           themePreference: state.themePreference,
           recentPunches: state.recentPunches,
-          depthCheck: state.depthCheck,
+          livenessMode: state.livenessMode,
           // shortcut: PIN 해시를 AsyncStorage 에 둔다(기기 저장소를 직접 읽을 수 있는 사람은 막지 못한다), 그 위협까지 막아야 하면 SecureStore 로 옮긴다
           pin: state.pin,
           pinFailures: state.pinFailures,

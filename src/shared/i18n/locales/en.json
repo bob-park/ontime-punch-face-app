@@ -127,8 +127,14 @@
     "themeDark": "Dark",
     "themeSystem": "System",
     "version": "App version",
-    "depthCheck": "Anti-spoofing with depth sensor",
-    "depthCheckDesc": "On: checks depth with no prompts. Off: uses head, blink and smile prompts."
+    "liveness": "Liveness check",
+    "livenessPin": "PIN required",
+    "livenessDepth": "TrueDepth",
+    "livenessChallenge": "Prompts",
+    "livenessOff": "Off",
+    "livenessDepthDesc": "Checks for a real face with the depth sensor. No prompts.",
+    "livenessChallengeDesc": "Takes the photo after head-turn, blink and smile prompts.",
+    "livenessOffDesc": "Takes the photo as soon as a face is visible. Photos and screens pass too."
   },
   "clock": {
     "dawn": "Working late — take care",

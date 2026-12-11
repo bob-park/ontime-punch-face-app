@@ -1,10 +1,12 @@
 import { use, useCallback, useState } from 'react';
 
-import { Pressable, ScrollView, Switch, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { ScrollView, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import Svg, { ClipPath, Defs, G, Polygon, Rect } from 'react-native-svg';
 
 import Constants from 'expo-constants';
 import { useFocusEffect } from 'expo-router';
+
+import { Ionicons } from '@expo/vector-icons';
 
 import PinSetupModal, { type PinSetupMode } from '@/domain/pin/components/PinSetupModal';
 import RoleBadge from '@/domain/users/components/RoleBadge';
@@ -15,6 +17,7 @@ import useTabBarSpace from '@/shared/components/tabs/useTabBarSpace';
 import { AuthContext } from '@/shared/providers/auth/AuthProvider';
 import { ThemeContext, ThemePreference } from '@/shared/providers/theme/ThemeProvider';
 import { useStore } from '@/shared/store/rootStore';
+import { type LivenessMode, resolveLivenessMode } from '@/utils/livenessMode';
 
 import cx from 'classnames';
 import { useColorScheme } from 'nativewind';
@@ -30,10 +33,15 @@ const THEME_OPTIONS: { key: ThemePreference; label: string }[] = [
 const LIGHT = { body: '#f1f1f1', ink: '#000000', bar: '#1b1b1b' };
 const DARK = { body: '#1b1b1b', ink: '#ffffff', bar: '#f1f1f1' };
 
-// 스위치 색. 켜짐 = Astryx accent / on-accent, 꺼짐 트랙 = accent-muted.
-// off 는 Astryx --color-border-control
-const SWITCH_LIGHT = { off: '#848484', on: '#1b1b1b', thumbOn: '#ffffff', thumbOff: '#ffffff' };
-const SWITCH_DARK = { off: '#777777', on: '#f1f1f1', thumbOn: '#111111', thumbOff: '#ffffff' };
+const LIVENESS_OPTIONS: Record<LivenessMode, { label: string; desc: string; icon: keyof typeof Ionicons.glyphMap }> = {
+  depth: { label: 'profile.livenessDepth', desc: 'profile.livenessDepthDesc', icon: 'layers-outline' },
+  challenge: { label: 'profile.livenessChallenge', desc: 'profile.livenessChallengeDesc', icon: 'happy-outline' },
+  off: { label: 'profile.livenessOff', desc: 'profile.livenessOffDesc', icon: 'ban-outline' },
+};
+
+// 아이콘 색. Astryx text-primary / text-secondary.
+const ICON_LIGHT = { selected: '#000000', idle: '#474747' };
+const ICON_DARK = { selected: '#ffffff', idle: '#9e9e9e' };
 
 /** 테마를 작은 화면 그림으로 보여 준다. system 은 대각선으로 반씩. */
 const ThemePreview = ({ theme }: Readonly<{ theme: ThemePreference }>) => {
@@ -68,12 +76,14 @@ export default function Info() {
 
   // state
   const [pinMode, setPinMode] = useState<PinSetupMode>();
+  // PIN 확인을 기다리는 본인 확인 방식
+  const [pendingMode, setPendingMode] = useState<LivenessMode>();
 
   // store
   const pin = useStore((store) => store.pin);
   const setFacesUnlocked = useStore((store) => store.setFacesUnlocked);
-  const depthCheck = useStore((store) => store.depthCheck);
-  const setDepthCheck = useStore((store) => store.setDepthCheck);
+  const storedLivenessMode = useStore((store) => store.livenessMode);
+  const setLivenessMode = useStore((store) => store.setLivenessMode);
 
   // hooks
   const { t } = useTranslation();
@@ -90,7 +100,20 @@ export default function Info() {
 
   const wide = width >= 768;
   const tabBarSpace = useTabBarSpace();
-  const switchColors = colorScheme === 'dark' ? SWITCH_DARK : SWITCH_LIGHT;
+  const iconColors = colorScheme === 'dark' ? ICON_DARK : ICON_LIGHT;
+  // 깊이 카메라가 없으면 TrueDepth 는 고를 수 없고, 저장 값이 depth 여도 실제 동작(지시)대로 보여 준다
+  const livenessMode = resolveLivenessMode(storedLivenessMode, !!depthDevice);
+  const livenessModes: LivenessMode[] = depthDevice ? ['depth', 'challenge', 'off'] : ['challenge', 'off'];
+
+  // handle
+  const handleLivenessPress = (mode: LivenessMode) => {
+    if (mode === livenessMode) {
+      return;
+    }
+
+    // PIN 이 있으면 맞게 입력해야 바뀐다
+    pin ? setPendingMode(mode) : setLivenessMode(mode);
+  };
 
   return (
     <SafeAreaView className="bg-body dark:bg-body-dark flex size-full" edges={['top', 'left', 'right']}>
@@ -210,39 +233,70 @@ export default function Info() {
             )}
           </View>
 
-          {depthDevice && (
-            // 줄 전체를 하나의 스위치로 읽고 누르게 한다. 안의 Switch 는 손으로 눌러도 되지만 화면 읽기에서는 숨긴다
-            <Pressable
-              className="bg-surface dark:bg-surface-dark rounded-container flex-row items-center gap-3 p-5"
-              accessibilityRole="switch"
-              accessibilityState={{ checked: depthCheck }}
-              accessibilityLabel={t('profile.depthCheck')}
-              accessibilityHint={t('profile.depthCheckDesc')}
-              onPress={() => setDepthCheck(!depthCheck)}
+          <View className="bg-surface dark:bg-surface-dark rounded-container gap-3 p-5">
+            <View className="flex-row items-center justify-between gap-3">
+              <Text className="text-content-secondary dark:text-content-secondary-dark text-sm font-medium">
+                {t('profile.liveness')}
+              </Text>
+              {pin && (
+                <View className="flex-row items-center gap-1">
+                  <Ionicons name="lock-closed-outline" size={16} color={iconColors.idle} />
+                  <Text className="text-content-secondary dark:text-content-secondary-dark text-sm">
+                    {t('profile.livenessPin')}
+                  </Text>
+                </View>
+              )}
+            </View>
+            <View className="flex-row justify-center gap-3" accessibilityRole="radiogroup">
+              {livenessModes.map((mode) => {
+                const option = LIVENESS_OPTIONS[mode];
+                const selected = livenessMode === mode;
+
+                return (
+                  <TouchableOpacity
+                    key={mode}
+                    className={cx('will-change-variable max-w-32 flex-1 items-center gap-2', {
+                      '-translate-y-0.5': selected,
+                    })}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected }}
+                    accessibilityLabel={t(option.label)}
+                    accessibilityHint={t(option.desc)}
+                    activeOpacity={0.8}
+                    onPress={() => handleLivenessPress(mode)}
+                  >
+                    <View
+                      className={cx(
+                        'bg-body dark:bg-body-dark rounded-element aspect-[74/48] max-h-20 w-full items-center justify-center border-2',
+                        {
+                          'border-accent dark:border-accent-dark': selected,
+                          'border-divider dark:border-divider-dark': !selected,
+                        },
+                      )}
+                    >
+                      <Ionicons name={option.icon} size={28} color={selected ? iconColors.selected : iconColors.idle} />
+                    </View>
+                    <Text
+                      className={cx('text-sm', {
+                        'text-content dark:text-content-dark font-semibold': selected,
+                        'text-content-secondary dark:text-content-secondary-dark font-medium': !selected,
+                      })}
+                    >
+                      {t(option.label)}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+            {/* 설명이 한 줄이든 두 줄이든 카드 높이가 같도록 두 줄 자리(text-sm 줄 높이 20 × 2)를 잡아 둔다 */}
+            <Text
+              className="text-content-secondary dark:text-content-secondary-dark min-h-10 text-center text-sm"
+              lineBreakStrategyIOS="hangul-word"
+              textBreakStrategy="balanced"
             >
-              <View className="flex-1">
-                <Text className="text-content dark:text-content-dark text-base font-semibold">
-                  {t('profile.depthCheck')}
-                </Text>
-                <Text
-                  className="text-content-secondary dark:text-content-secondary-dark text-sm"
-                  lineBreakStrategyIOS="hangul-word"
-                  textBreakStrategy="balanced"
-                >
-                  {t('profile.depthCheckDesc')}
-                </Text>
-              </View>
-              <Switch
-                value={depthCheck}
-                onValueChange={setDepthCheck}
-                importantForAccessibility="no"
-                accessibilityElementsHidden
-                trackColor={{ false: switchColors.off, true: switchColors.on }}
-                ios_backgroundColor={switchColors.off}
-                thumbColor={depthCheck ? switchColors.thumbOn : switchColors.thumbOff}
-              />
-            </Pressable>
-          )}
+              {t(LIVENESS_OPTIONS[livenessMode].desc)}
+            </Text>
+          </View>
 
           <View className="bg-surface dark:bg-surface-dark rounded-container flex-row items-center justify-between p-5">
             <Text className="text-content dark:text-content-dark text-base">{t('profile.version')}</Text>
@@ -254,6 +308,13 @@ export default function Info() {
       </ScrollView>
 
       {pinMode && <PinSetupModal mode={pinMode} onClose={() => setPinMode(undefined)} />}
+      {pendingMode && (
+        <PinSetupModal
+          mode="verify"
+          onVerified={() => setLivenessMode(pendingMode)}
+          onClose={() => setPendingMode(undefined)}
+        />
+      )}
     </SafeAreaView>
   );
 }

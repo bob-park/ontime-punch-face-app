@@ -1,0 +1,124 @@
+<style>
+  .card-image { display: block !important; height: auto !important; padding: 14px !important; background: #f1f1f1 !important; }
+  .scr { font-family: -apple-system, 'Figtree', sans-serif; color: #000; display: grid; gap: 10px; }
+  .box { background: #fff; border-radius: 16px; padding: 16px; }
+  .ghost { background: #fff; border-radius: 16px; padding: 14px 16px; font-size: 13px; color: #474747; display: flex; justify-content: space-between; opacity: .6; }
+  .hd { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; }
+  .sub { font-size: 12px; color: #474747; margin-top: 2px; line-height: 1.5; }
+  .ic { width: 1em; height: 1em; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .lock { margin-left: auto; font-size: 11px; font-weight: 500; color: #474747; display: flex; align-items: center; gap: 4px; }
+
+  /* A */
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); background: #f1f1f1; border-radius: 12px; padding: 3px; margin-top: 12px; }
+  .seg.two { grid-template-columns: repeat(2, 1fr); }
+  .seg > div { min-height: 44px; display: grid; place-items: center; border-radius: 9px; font-size: 13px; font-weight: 500; color: #474747; }
+  .seg > .on { background: #1b1b1b; color: #fff; font-weight: 600; }
+
+  /* B */
+  .rows { margin-top: 10px; display: grid; }
+  .row { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 0; border-top: 1px solid #00000014; }
+  .row b { font-size: 14px; font-weight: 600; display: block; }
+  .row small { font-size: 12px; color: #474747; }
+  .rd { width: 22px; height: 22px; border-radius: 99px; border: 2px solid #848484; flex: none; display: grid; place-items: center; }
+  .row.on .rd { border-color: #1b1b1b; }
+  .row.on .rd::after { content: ''; width: 12px; height: 12px; border-radius: 99px; background: #1b1b1b; }
+
+  /* C */
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+  .tile { display: grid; gap: 6px; justify-items: center; font-size: 12px; font-weight: 500; color: #474747; }
+  .tile .pv { width: 100%; aspect-ratio: 74/48; border-radius: 12px; border: 2px solid #d4d4d4; display: grid; place-items: center; font-size: 26px; color: #6a6a6a; background: #f1f1f1; }
+  .tile.on { color: #000; font-weight: 600; transform: translateY(-2px); }
+  .tile.on .pv { border-color: #1b1b1b; color: #1b1b1b; }
+
+  .note { font-size: 12px; margin-top: 8px; }
+</style>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="m-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></symbol>
+  <symbol id="m-depth" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5" /></symbol>
+  <symbol id="m-turn" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01" /></symbol>
+  <symbol id="m-off" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="m5.6 5.6 12.8 12.8" /></symbol>
+</svg>
+
+<h2>본인 확인 방식 — 어떤 모양이 좋을까요?</h2>
+<p class="subtitle">내 정보 탭에서 지금의 "깊이 센서로 위조 방지" 스위치 자리에 들어갑니다. 예시는 "지시"가 선택된 상태이고, PIN 이 설정돼 있어 자물쇠 표시가 보입니다.</p>
+
+<div class="cards">
+  <div class="card" data-choice="A-segment" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="scr">
+        <div class="ghost"><span>얼굴 등록 PIN</span><span>변경 · 제거</span></div>
+        <div class="box">
+          <div class="hd">본인 확인 방식<span class="lock"><svg class="ic"><use href="#m-lock" /></svg>PIN 필요</span></div>
+          <div class="seg">
+            <div>TrueDepth</div>
+            <div class="on">지시</div>
+            <div>사용 안 함</div>
+          </div>
+          <div class="sub" style="margin-top:10px">고개 돌리기·눈 깜박임·미소 지시를 따라야 촬영합니다.</div>
+        </div>
+        <div class="ghost"><span>버전</span><span>0.1.0</span></div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>A. 한 줄 선택</h3>
+      <p>세 값을 한 줄에 두고, 선택한 값의 설명만 아래에 보여 줍니다. 가장 낮고 지금 스위치 줄과 높이가 비슷합니다. 다른 값의 설명은 눌러 보기 전에는 안 보입니다.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="B-list" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="scr">
+        <div class="ghost"><span>얼굴 등록 PIN</span><span>변경 · 제거</span></div>
+        <div class="box">
+          <div class="hd">본인 확인 방식<span class="lock"><svg class="ic"><use href="#m-lock" /></svg>PIN 필요</span></div>
+          <div class="rows">
+            <div class="row"><span class="rd"></span><span><b>TrueDepth</b><small>깊이 센서로 판정합니다. 지시는 없습니다.</small></span></div>
+            <div class="row on"><span class="rd"></span><span><b>지시</b><small>고개·눈·미소 지시를 따라야 촬영합니다.</small></span></div>
+            <div class="row"><span class="rd"></span><span><b>사용 안 함</b><small>확인 없이 얼굴만 보이면 촬영합니다.</small></span></div>
+          </div>
+        </div>
+        <div class="ghost"><span>버전</span><span>0.1.0</span></div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>B. 목록 선택</h3>
+      <p>값마다 한 줄씩, 설명이 항상 보입니다. 바꾸기 전에 세 방식의 차이를 읽을 수 있습니다. 세 안 중 가장 높습니다.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="C-tiles" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="scr">
+        <div class="ghost"><span>얼굴 등록 PIN</span><span>변경 · 제거</span></div>
+        <div class="box">
+          <div class="hd">본인 확인 방식<span class="lock"><svg class="ic"><use href="#m-lock" /></svg>PIN 필요</span></div>
+          <div class="tiles">
+            <div class="tile"><div class="pv"><svg class="ic"><use href="#m-depth" /></svg></div>TrueDepth</div>
+            <div class="tile on"><div class="pv"><svg class="ic"><use href="#m-turn" /></svg></div>지시</div>
+            <div class="tile"><div class="pv"><svg class="ic"><use href="#m-off" /></svg></div>사용 안 함</div>
+          </div>
+          <div class="sub" style="margin-top:10px">고개 돌리기·눈 깜박임·미소 지시를 따라야 촬영합니다.</div>
+        </div>
+        <div class="ghost"><span>버전</span><span>0.1.0</span></div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>C. 그림 타일</h3>
+      <p>같은 화면의 테마 선택과 같은 모양(그림 타일 + 선택 시 진한 테두리)입니다. 화면 안에서 통일감이 있지만 아이콘 세 개를 새로 정해야 합니다.</p>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>깊이 카메라가 없는 기기 (A 기준 예시)</h3>
+  <p class="subtitle">TrueDepth 선택지가 빠지고 두 값만 남습니다. B·C 도 같은 방식으로 한 칸이 빠집니다.</p>
+  <div class="scr" style="max-width:420px">
+    <div class="box">
+      <div class="hd">본인 확인 방식</div>
+      <div class="seg two"><div class="on">지시</div><div>사용 안 함</div></div>
+      <div class="sub" style="margin-top:10px">고개 돌리기·눈 깜박임·미소 지시를 따라야 촬영합니다.</div>
+    </div>
+  </div>
+  <p class="note subtitle">PIN 이 없으면 자물쇠 표시도 없고 누르는 즉시 바뀝니다. PIN 이 있으면 다른 값을 누를 때 기존 PIN 입력 창이 뜹니다.</p>
+</div>

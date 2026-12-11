@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { Modal, ScrollView, Text, TouchableOpacity } from 'react-native';
 
@@ -12,10 +12,22 @@ import { useTranslation } from 'react-i18next';
 
 export type PinSetupMode = 'set' | 'change' | 'remove';
 
+type PinSetupModalProps = { onClose: () => void } & (
+  | { mode: PinSetupMode }
+  // 확인만 한다. 맞았을 때 할 일이 없으면 띄울 이유가 없어 onVerified 는 꼭 받는다
+  | { mode: 'verify'; onVerified: () => void }
+);
+
 type Step = 'current' | 'new' | 'confirm';
 
-/** PIN 등록(새 PIN → 확인), 변경(현재 PIN → 새 PIN → 확인), 제거(현재 PIN). */
-export default function PinSetupModal({ mode, onClose }: Readonly<{ mode: PinSetupMode; onClose: () => void }>) {
+/** PIN 등록(새 PIN → 확인), 변경(현재 PIN → 새 PIN → 확인), 제거(현재 PIN), 확인(현재 PIN, 맞으면 onVerified). */
+export default function PinSetupModal(props: Readonly<PinSetupModalProps>) {
+  const { mode, onClose } = props;
+
+  // ref
+  // PIN 을 확인·해시하는 사이에 취소로 닫혔으면 결과를 반영하지 않는다
+  const mountedRef = useRef<boolean>(true);
+
   // state
   const [step, setStep] = useState<Step>(mode === 'set' ? 'new' : 'current');
   const [length, setLength] = useState<PinLength>(4);
@@ -30,13 +42,34 @@ export default function PinSetupModal({ mode, onClose }: Readonly<{ mode: PinSet
   const { t } = useTranslation();
   const { lockedOut, check } = usePinCheck();
 
+  // useEffect
+  useEffect(() => {
+    mountedRef.current = true;
+
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   // handle
   const handleComplete = async (entered: string) => {
     setError(undefined);
 
     if (step === 'current') {
-      if (!(await check(entered))) {
+      const matched = await check(entered);
+
+      if (!mountedRef.current) {
+        return;
+      }
+
+      if (!matched) {
         setError(t('pin.wrong'));
+        return;
+      }
+
+      if (props.mode === 'verify') {
+        props.onVerified();
+        onClose();
         return;
       }
 
@@ -62,7 +95,13 @@ export default function PinSetupModal({ mode, onClose }: Readonly<{ mode: PinSet
       return;
     }
 
-    setPin(await createStoredPin(entered));
+    const stored = await createStoredPin(entered);
+
+    if (!mountedRef.current) {
+      return;
+    }
+
+    setPin(stored);
     onClose();
   };
 
