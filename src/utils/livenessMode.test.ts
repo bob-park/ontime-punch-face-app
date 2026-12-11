@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { createJSONStorage, persist } from 'zustand/middleware';
+import { createStore } from 'zustand/vanilla';
 
 import { migrateLivenessMode, resolveLivenessMode } from './livenessMode.ts';
 
@@ -30,4 +32,35 @@ test('resolveLivenessMode: 모르는 값은 challenge', () => {
   for (const mode of [undefined, null, '', 'OFF', true, 0]) {
     assert.equal(resolveLivenessMode(mode, true), 'challenge', JSON.stringify(mode));
   }
+});
+
+test('zustand persist: 버전 없이 저장된 depthCheck 가 version 1 스토어에서 옮겨진다', () => {
+  const items = new Map<string, string>();
+  const storage = createJSONStorage(() => ({
+    getItem: (name: string) => items.get(name) ?? null,
+    setItem: (name: string, value: string) => void items.set(name, value),
+    removeItem: (name: string) => void items.delete(name),
+  }));
+
+  // 업데이트 전 스토어: version 옵션이 없었다
+  const before = createStore(persist(() => ({ depthCheck: false, pinFailures: 0 }), { name: 'app', storage }));
+  before.setState({ depthCheck: true, pinFailures: 2 });
+
+  assert.equal(JSON.parse(items.get('app') ?? '').version, 0);
+
+  const after = createStore(
+    persist(() => ({ livenessMode: 'challenge', pinFailures: 0 }), {
+      name: 'app',
+      storage,
+      version: 1,
+      migrate: migrateLivenessMode,
+    }),
+  );
+
+  assert.equal(after.getState().livenessMode, 'depth');
+  assert.equal(after.getState().pinFailures, 2);
+  assert.deepEqual(JSON.parse(items.get('app') ?? ''), {
+    state: { livenessMode: 'depth', pinFailures: 2 },
+    version: 1,
+  });
 });
