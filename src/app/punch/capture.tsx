@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { AccessibilityInfo, Platform, Text, TouchableOpacity, View } from 'react-native';
+import { AccessibilityInfo, Platform, Pressable, Text, View } from 'react-native';
 
 import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -23,6 +23,35 @@ import type { PunchKind } from '@/utils/punch';
 import { useTranslation } from 'react-i18next';
 
 const FAILURE_NOTICE_MS = 2_000;
+// 화면 읽기를 쓰는 사람은 안내를 끝까지 들을 수 있도록 더 오래 보여 준다
+const SCREEN_READER_NOTICE_SCALE = 3;
+
+// accessibilityLiveRegion 은 Android 전용이라 iOS 는 직접 읽어 준다
+const announce = (message: string) => {
+  if (Platform.OS === 'ios') {
+    AccessibilityInfo.announceForAccessibility(message);
+  }
+};
+
+// 안내를 보여 준 뒤 화면을 닫는다. 돌려주는 함수를 부르면 닫지 않는다
+const closeAfterNotice = (close: () => void) => {
+  let cancelled = false;
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+
+  AccessibilityInfo.isScreenReaderEnabled()
+    .catch(() => false)
+    .then((screenReader) => {
+      if (!cancelled) {
+        timeoutId = setTimeout(close, FAILURE_NOTICE_MS * (screenReader ? SCREEN_READER_NOTICE_SCALE : 1));
+      }
+    })
+    .catch(() => {});
+
+  return () => {
+    cancelled = true;
+    clearTimeout(timeoutId);
+  };
+};
 
 const FAILURE_KEYS: Record<Exclude<PunchResult, 'done'>, string> = {
   'no-face': 'capture.noFace',
@@ -48,6 +77,8 @@ export default function PunchCapture() {
   const [failure, setFailure] = useState<Exclude<PunchResult, 'done'>>();
   const [livenessView, setLivenessView] = useState<LivenessView>();
   const [rejected, setRejected] = useState<Rejection>();
+  // 권한 요청·거부·카메라 없음 안내 위에는 안내선을 그리지 않는다
+  const [cameraReady, setCameraReady] = useState<boolean>(false);
   // 지시가 진행될 때마다(phase·순번 변화) 늘려 대기 시간 초과를 다시 센다
   const [livenessProgress, setLivenessProgress] = useState<number>(0);
 
@@ -85,14 +116,11 @@ export default function PunchCapture() {
 
     play('failure');
 
-    // accessibilityLiveRegion 은 Android 전용이라 iOS 는 직접 읽어 준다
-    if (Platform.OS === 'ios') {
-      AccessibilityInfo.announceForAccessibility(t(REJECT_KEYS[rejected].title));
-    }
+    const { title, body } = REJECT_KEYS[rejected];
 
-    const timeoutId = setTimeout(() => router.back(), FAILURE_NOTICE_MS);
+    announce(body ? `${t(title)} ${t(body)}` : t(title));
 
-    return () => clearTimeout(timeoutId);
+    return closeAfterNotice(() => router.back());
   }, [rejected]);
 
   const rejectBody = rejected && REJECT_KEYS[rejected].body;
@@ -107,6 +135,7 @@ export default function PunchCapture() {
   const handleCapture = async (photo: CapturedPhoto) => {
     handleLivenessClear();
     setCaptured(true);
+    announce(t('capture.checking'));
 
     const result = await punch(kind, photo);
 
@@ -116,7 +145,8 @@ export default function PunchCapture() {
     }
 
     setFailure(result);
-    setTimeout(() => router.back(), FAILURE_NOTICE_MS);
+    announce(t(FAILURE_KEYS[result]));
+    closeAfterNotice(() => router.back());
   };
 
   // callback
@@ -144,6 +174,8 @@ export default function PunchCapture() {
 
   const handleDepthReject = useCallback((verdict: 'flat' | 'unknown') => setRejected(verdict), []);
 
+  const handleCameraReady = useCallback(() => setCameraReady(true), []);
+
   return (
     <View className="flex size-full bg-black">
       <FaceCamera
@@ -155,27 +187,30 @@ export default function PunchCapture() {
         onLivenessChange={handleLivenessChange}
         onLivenessFail={handleLivenessFail}
         onDepthReject={handleDepthReject}
+        onReady={handleCameraReady}
       />
 
       <SafeAreaView className="absolute inset-0" pointerEvents="box-none">
         <View className="flex flex-row items-center gap-3 p-5" pointerEvents="box-none">
-          <TouchableOpacity
-            className="size-12 items-center justify-center rounded-full bg-black/50"
+          <Pressable
+            className="size-12 items-center justify-center rounded-full bg-black/50 active:bg-black/70"
             accessibilityRole="button"
             accessibilityLabel={t('common.cancel')}
             disabled={captured}
             onPress={() => router.back()}
           >
             <Ionicons name="close" size={28} color="#ffffff" />
-          </TouchableOpacity>
-          <View className="rounded-full bg-black/50 px-5 py-2.5">
+          </Pressable>
+          <View className="rounded-full bg-black/70 px-5 py-2.5">
             <Text className="text-lg font-semibold text-white">{t(kind === 'IN' ? 'punch.in' : 'punch.out')}</Text>
           </View>
         </View>
 
         {rejected && <CaptureRejectBanner title={t(REJECT_KEYS[rejected].title)} body={rejectBody && t(rejectBody)} />}
 
-        {!captured && <LivenessGuide view={livenessView} faceVisible={faceVisible} failed={!!rejected} />}
+        {!captured && cameraReady && (
+          <LivenessGuide view={livenessView} faceVisible={faceVisible} failed={!!rejected} />
+        )}
       </SafeAreaView>
 
       {captured && (

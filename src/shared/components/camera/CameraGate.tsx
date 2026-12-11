@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { Linking, Text, TouchableOpacity, View } from 'react-native';
+import { Linking, Pressable, Text, View } from 'react-native';
 import { CameraDevice, useCameraDevice, useCameraPermission } from 'react-native-vision-camera';
 
 import { useTranslation } from 'react-i18next';
@@ -43,14 +43,21 @@ export default function CameraGate({
         {hasPermission ? t('camera.unavailable') : denied ? t('camera.denied') : t('camera.requesting')}
       </Text>
       {denied && (
-        <TouchableOpacity
-          className="bg-accent dark:bg-accent-dark rounded-element min-h-11 justify-center px-6 py-3"
+        <Pressable
+          className="bg-accent dark:bg-accent-dark rounded-element min-h-11 justify-center overflow-hidden px-6 py-3"
+          accessibilityRole="button"
           onPress={() => Linking.openSettings()}
         >
-          <Text className="text-on-accent dark:text-on-accent-dark text-base font-semibold">
-            {t('camera.openSettings')}
-          </Text>
-        </TouchableOpacity>
+          {({ pressed }) => (
+            <>
+              {/* 누른 상태: Astryx --color-neutral (#0000000F / #ffffff1A) 를 덮는다 */}
+              {pressed && <View className="absolute inset-0 bg-[#0000000f] dark:bg-[#ffffff1a]" />}
+              <Text className="text-on-accent dark:text-on-accent-dark text-base font-semibold">
+                {t('camera.openSettings')}
+              </Text>
+            </>
+          )}
+        </Pressable>
       )}
     </View>
   );

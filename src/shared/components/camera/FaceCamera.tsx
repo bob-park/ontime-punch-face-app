@@ -83,10 +83,12 @@ function FaceDetectorView({
   cameraRef,
   reportFace,
   reportBox,
+  onReady,
 }: Readonly<{
   device: CameraDevice;
   active: boolean;
   liveness?: boolean;
+  onReady?: () => void;
   outputs: CameraOutput[];
   cameraRef?: RefObject<CameraRef | null>;
   reportFace: ReportFace;
@@ -107,6 +109,13 @@ function FaceDetectorView({
   useEffect(() => {
     reportRef.current = { reportFace, reportBox };
   });
+
+  // Camera 는 처음 그릴 때 정해지고 바뀌지 않으므로 카메라 화면이 그려질 때 한 번만 불린다
+  useEffect(() => {
+    if (Camera) {
+      onReady?.();
+    }
+  }, [Camera]);
 
   // callback
   // Face 는 네이티브 객체라 필요한 값만 여기서 바로 읽고 들고 있지 않는다.
@@ -190,6 +199,7 @@ function DetectorFaceCamera({
   onCapture,
   onLivenessChange,
   onLivenessFail,
+  onReady,
 }: Readonly<FaceCameraProps & { device: CameraDevice }>) {
   // hooks
   const photoOutput = usePhotoOutput({ containerFormat: 'jpeg' });
@@ -207,7 +217,14 @@ function DetectorFaceCamera({
   const outputs = useMemo(() => [photoOutput], [photoOutput]);
 
   return (
-    <FaceDetectorView device={device} active={active} liveness={liveness} outputs={outputs} reportFace={reportFace} />
+    <FaceDetectorView
+      device={device}
+      active={active}
+      liveness={liveness}
+      outputs={outputs}
+      reportFace={reportFace}
+      onReady={onReady}
+    />
   );
 }
 
@@ -218,6 +235,7 @@ function DepthFaceCamera({
   onFaceVisibleChange,
   onCapture,
   onDepthReject,
+  onReady,
 }: Readonly<FaceCameraProps & { device: CameraDevice }>) {
   // ref
   const cameraRef = useRef<CameraRef | null>(null);
@@ -245,6 +263,7 @@ function DepthFaceCamera({
       cameraRef={cameraRef}
       reportFace={reportFace}
       reportBox={reportBox}
+      onReady={onReady}
     />
   );
 }

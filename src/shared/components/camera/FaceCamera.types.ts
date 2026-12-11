@@ -29,4 +29,6 @@ export interface FaceCameraProps {
   depth?: boolean;
   /** 깊이 판정이 'live' 가 아닐 때 한 번. 그 뒤로는 active 가 false→true 로 바뀌기 전까지 다시 판정·촬영하지 않는다. */
   onDepthReject?: (verdict: 'flat' | 'unknown') => void;
+  /** 실제 카메라 화면이 그려질 때 한 번. 권한 요청·거부·카메라 없음 안내 화면에서는 불리지 않는다. */
+  onReady?: () => void;
 }

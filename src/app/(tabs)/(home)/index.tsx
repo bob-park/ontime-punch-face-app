@@ -12,6 +12,7 @@ import RoleBadge from '@/domain/users/components/RoleBadge';
 import UserAvatar from '@/shared/components/avatar/UserAvatar';
 import Clock from '@/shared/components/clock/Clock';
 import { SafeAreaView } from '@/shared/components/safe-area/SafeAreaView';
+import useTabBarSpace from '@/shared/components/tabs/useTabBarSpace';
 import useCurrentLocation from '@/shared/location/useCurrentLocation';
 import { AuthContext } from '@/shared/providers/auth/AuthProvider';
 import { useStore } from '@/shared/store/rootStore';
@@ -46,6 +47,7 @@ export default function Home() {
     }, []),
   );
   const { width, height } = useWindowDimensions();
+  const tabBarSpace = useTabBarSpace();
   const tall = height >= MIN_COLUMN_HEIGHT;
   const { colorScheme } = useColorScheme();
   const { address, status } = useCurrentLocation();
@@ -137,7 +139,7 @@ export default function Home() {
   if (width >= WIDE && tall) {
     return (
       <SafeAreaView className="bg-body dark:bg-body-dark flex size-full" edges={['top', 'left', 'right']}>
-        <View className="flex-1 flex-row gap-5 px-8 pt-4 pb-28">
+        <View className="flex-1 flex-row gap-5 px-8 pt-4" style={{ paddingBottom: tabBarSpace }}>
           <View className="flex-[1.05] gap-4">{info}</View>
           <View className="flex-[0.9] gap-4">{buttons}</View>
           <View className="flex-1">
@@ -151,7 +153,7 @@ export default function Home() {
   if (width >= MEDIUM && tall) {
     return (
       <SafeAreaView className="bg-body dark:bg-body-dark flex size-full" edges={['top', 'left', 'right']}>
-        <View className="flex-1 flex-row gap-5 px-6 pt-4 pb-28">
+        <View className="flex-1 flex-row gap-5 px-6 pt-4" style={{ paddingBottom: tabBarSpace }}>
           <View className="flex-[1.1] gap-4">
             {info}
             <View className="flex-[2] gap-4">{buttons}</View>
@@ -166,7 +168,7 @@ export default function Home() {
 
   return (
     <SafeAreaView className="bg-body dark:bg-body-dark flex size-full" edges={['top', 'left', 'right']}>
-      <ScrollView contentContainerClassName="gap-3 px-4 pt-2 pb-28">
+      <ScrollView contentContainerClassName="gap-3 px-4 pt-2" contentContainerStyle={{ paddingBottom: tabBarSpace }}>
         {info}
         <View className="min-h-64 gap-3">{buttons}</View>
         <View className="min-h-48">
