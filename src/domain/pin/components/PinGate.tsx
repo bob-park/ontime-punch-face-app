@@ -5,6 +5,7 @@ import { ScrollView } from 'react-native';
 import usePinCheck from '@/domain/pin/usePinCheck';
 import PinPad from '@/shared/components/pin/PinPad';
 import { SafeAreaView } from '@/shared/components/safe-area/SafeAreaView';
+import useTabBarSpace from '@/shared/components/tabs/useTabBarSpace';
 import { useStore } from '@/shared/store/rootStore';
 import { isFacesLocked } from '@/utils/pin';
 
@@ -22,6 +23,7 @@ export default function PinGate({ children }: Readonly<{ children: React.ReactNo
 
   // hooks
   const { t } = useTranslation();
+  const tabBarSpace = useTabBarSpace();
   const { lockedOut, check } = usePinCheck();
 
   if (!pin || !isFacesLocked(true, facesUnlocked)) {
@@ -38,7 +40,11 @@ export default function PinGate({ children }: Readonly<{ children: React.ReactNo
 
   return (
     <SafeAreaView className="bg-body dark:bg-body-dark flex size-full" edges={['top', 'left', 'right']}>
-      <ScrollView contentContainerClassName="grow items-center justify-center px-6 pb-28" alwaysBounceVertical={false}>
+      <ScrollView
+        contentContainerClassName="grow items-center justify-center px-6"
+        contentContainerStyle={{ paddingBottom: tabBarSpace }}
+        alwaysBounceVertical={false}
+      >
         <PinPad
           title={t('pin.enterTitle')}
           description={t('pin.enterDescription')}

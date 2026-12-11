@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 import { Text, View, useWindowDimensions } from 'react-native';
 import Animated, {
@@ -33,7 +33,13 @@ interface PunchOutcomeCardProps {
   index: number;
 }
 
+// 이 폭부터 도장을 문구 옆에 둔다
+const WIDE_CARD = 440;
+
 export default function PunchOutcomeCard({ outcome, name, kind, at, index }: Readonly<PunchOutcomeCardProps>) {
+  // state
+  const [cardWidth, setCardWidth] = useState<number>();
+
   // hooks
   const { t } = useTranslation();
   const { colorScheme } = useColorScheme();
@@ -80,7 +86,9 @@ export default function PunchOutcomeCard({ outcome, name, kind, at, index }: Rea
   const anonymous = outcome.face.userUniqueId === UNREGISTERED;
   const punchLabel = t(kind === 'IN' ? 'punch.in' : 'punch.out');
   // 좁은 화면에서는 도장을 문구 아래로 내려 이름과 문구가 폭을 쓰게 한다
-  const wide = width >= 768;
+  // 도장을 옆에 둘지는 창이 아니라 카드 폭으로 정한다(세로로 든 태블릿은 창이 넓어도 카드가 좁다).
+  // 재기 전에는 결과 화면의 배치(768pt 부터 두 칸)로 어림한다
+  const wide = (cardWidth ?? (width >= 768 ? (width - 68) / 2 : width - 48)) >= WIDE_CARD;
 
   const time = (value: string) => dayjs(value).format('HH:mm');
   const punchedAt = (value: string) => t('result.punchedAt', { time: time(value), kind: punchLabel });
@@ -141,6 +149,7 @@ export default function PunchOutcomeCard({ outcome, name, kind, at, index }: Rea
         'bg-warning-muted dark:bg-warning-muted-dark': early,
       })}
       style={cardStyle}
+      onLayout={(e) => setCardWidth(e.nativeEvent.layout.width)}
     >
       <UserAvatar
         userUniqueId={anonymous ? undefined : outcome.face.userUniqueId}

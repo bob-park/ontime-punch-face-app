@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { DEPTH, depthBoxFromCamera, isSameBox, judgeDepth, measureDepth } from './depth.ts';
+import {
+  DEPTH,
+  type DepthVerdict,
+  depthBoxFromCamera,
+  isSameBox,
+  judgeDepth,
+  measureDepth,
+  stepVerify,
+  timeoutVerdict,
+} from './depth.ts';
 
 const W = 160;
 const H = 90;
@@ -271,4 +280,51 @@ test('depthBoxFromCamera: 프레임 밖으로 나간 상자는 잘린다', () =>
     H,
   );
   assert.deepEqual(box, { x0: 0, y0: 81, x1: 16, y1: 90 });
+});
+
+// 한 요청의 프레임들을 차례로 넣어 최종 판정(없으면 시간 초과 판정)을 얻는다
+const runVerify = (frames: DepthVerdict[]) => {
+  let progress: ReturnType<typeof stepVerify> = { lives: 0 };
+
+  for (const frame of frames) {
+    progress = stepVerify(progress, frame);
+
+    if (progress.done) {
+      return progress.done;
+    }
+  }
+
+  return `timeout:${timeoutVerdict(progress)}`;
+};
+
+test('stepVerify: live 는 연속 두 프레임이어야 통과한다', () => {
+  assert.equal(runVerify(['live']), 'timeout:unknown');
+  assert.equal(runVerify(['live', 'live']), 'live');
+});
+
+test('stepVerify: unknown·far 프레임은 연속 live 를 끊는다', () => {
+  assert.equal(runVerify(['live', 'unknown', 'live']), 'timeout:unknown');
+  assert.equal(runVerify(['live', 'far', 'live']), 'timeout:unknown');
+  assert.equal(runVerify(['live', 'unknown', 'live', 'live']), 'live');
+});
+
+test('stepVerify: flat 은 어느 프레임에서든 즉시 끝낸다', () => {
+  assert.equal(runVerify(['flat', 'live', 'live']), 'flat');
+  assert.equal(runVerify(['live', 'flat', 'live', 'live']), 'flat');
+  assert.equal(runVerify(['unknown', 'far', 'flat']), 'flat');
+});
+
+test('timeoutVerdict: 마지막 프레임이 far 일 때만 far, 그 밖에는 unknown', () => {
+  assert.equal(runVerify([]), 'timeout:unknown');
+  assert.equal(runVerify(['far']), 'timeout:far');
+  assert.equal(runVerify(['unknown', 'far']), 'timeout:far');
+  assert.equal(runVerify(['far', 'unknown']), 'timeout:unknown');
+  assert.equal(runVerify(['far', 'live']), 'timeout:unknown');
+});
+
+test('judgeDepth: 두 평면 측정값이 NaN 이어도 그것만으로 flat 이 되지 않는다', () => {
+  // 잡음 없는 평면은 두 평면 값이 NaN 이지만 한 평면 검사에서 flat 으로 잡힌다
+  const flat = frame(() => 0.3);
+  assert.ok(Number.isNaN(measureDepth(flat, W, BOX).twoPlaneRmsM));
+  assert.equal(judgeDepth(flat, W, BOX), 'flat');
 });

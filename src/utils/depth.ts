@@ -56,6 +56,34 @@ export interface ScreenBox {
   height: number;
 }
 
+// 실제 얼굴로 인정하는 데 필요한 연속 'live' 프레임 수
+const LIVE_FRAMES = 2;
+
+/** 한 요청에서 지금까지 본 프레임: 연속 'live' 수와 마지막 프레임 판정 */
+export interface VerifyProgress {
+  lives: number;
+  last?: DepthVerdict;
+}
+
+/**
+ * 프레임 판정 하나를 요청의 진행 상태에 더한다. 요청이 끝나면 done 에 최종 판정이 담긴다.
+ * 'flat' 은 즉시 끝내고, 'live' 는 연속 두 번이어야 끝내며, 'unknown'·'far' 는 끝내지 않고 연속 'live' 만 끊는다.
+ */
+export function stepVerify(progress: VerifyProgress, frame: DepthVerdict): VerifyProgress & { done?: DepthVerdict } {
+  if (frame === 'flat') {
+    return { lives: 0, last: frame, done: 'flat' };
+  }
+
+  const lives = frame === 'live' ? progress.lives + 1 : 0;
+
+  return { lives, last: frame, done: lives >= LIVE_FRAMES ? 'live' : undefined };
+}
+
+/** 시간 안에 끝나지 않은 요청의 판정. 마지막 프레임이 너무 멀었을 때만 'far', 그 밖에는 'unknown' */
+export function timeoutVerdict(progress: VerifyProgress): DepthVerdict {
+  return progress.last === 'far' ? 'far' : 'unknown';
+}
+
 /** 판정한 얼굴 상자와 지금 상자의 중심이 판정한 상자 폭의 절반 넘게 떨어지지 않았는가 */
 export function isSameBox(verified: ScreenBox, current: ScreenBox): boolean {
   const dx = current.x + current.width / 2 - (verified.x + verified.width / 2);

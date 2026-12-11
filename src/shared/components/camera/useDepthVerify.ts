@@ -3,7 +3,17 @@ import { RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { CameraDepthFrameOutput, CameraRef, Depth, useDepthOutput } from 'react-native-vision-camera';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { DEPTH, DepthVerdict, ScreenBox, depthBoxFromCamera, isSameBox, judgeDepth, measureDepth } from '@/utils/depth';
+import {
+  DEPTH,
+  DepthVerdict,
+  ScreenBox,
+  depthBoxFromCamera,
+  isSameBox,
+  judgeDepth,
+  measureDepth,
+  stepVerify,
+  timeoutVerdict,
+} from '@/utils/depth';
 
 interface DepthRequest {
   id: number;
@@ -32,7 +42,6 @@ export type ReportedBox = ScreenBox & { ratio: number };
 
 // 워클릿 런타임에서 __DEV__ 에 기대지 않도록 값으로 캡처한다
 const LOG_DEPTH = __DEV__;
-const LIVE_FRAMES = 2;
 
 // 지정하지 않으면 라이브러리가 버려진 프레임마다 JS 로 넘어와 console.warn 한다(릴리스에서도)
 const ignoreDroppedFrame = () => {};
@@ -106,17 +115,14 @@ export default function useDepthVerify(cameraRef: RefObject<CameraRef | null>): 
         return;
       }
 
-      if (verdict === 'flat') {
-        handleFinish(id, 'flat');
-        return;
-      }
+      // 프레임을 어떻게 모으는지는 stepVerify 가 정한다(순수 함수라 테스트가 있다)
+      const { done, lives, last } = stepVerify(pending, verdict);
 
-      // 'unknown'·'far' 프레임은 요청을 끝내지 않고(시간 초과까지 기다린다) 연속 'live' 만 끊는다
-      pending.last = verdict;
-      pending.lives = verdict === 'live' ? pending.lives + 1 : 0;
+      pending.lives = lives;
+      pending.last = last;
 
-      if (pending.lives >= LIVE_FRAMES) {
-        handleFinish(id, 'live');
+      if (done) {
+        handleFinish(id, done);
       }
     },
     [handleFinish],
@@ -170,7 +176,7 @@ export default function useDepthVerify(cameraRef: RefObject<CameraRef | null>): 
 
     return new Promise<DepthVerdict>((resolve) => {
       const timer = setTimeout(
-        () => handleFinish(id, pendingRef.current?.last === 'far' ? 'far' : 'unknown'),
+        () => handleFinish(id, pendingRef.current ? timeoutVerdict(pendingRef.current) : 'unknown'),
         DEPTH.VERIFY_TIMEOUT_MS,
       );
 
