@@ -18,6 +18,7 @@ import LoadingRing from '@/shared/components/loading/LoadingRing';
 import { SafeAreaView } from '@/shared/components/safe-area/SafeAreaView';
 import usePunchSound from '@/shared/sound/usePunchSound';
 import { useStore } from '@/shared/store/rootStore';
+import { resolveLivenessMode } from '@/utils/livenessMode';
 import type { PunchKind } from '@/utils/punch';
 
 import { useTranslation } from 'react-i18next';
@@ -86,7 +87,7 @@ export default function PunchCapture() {
   const [livenessProgress, setLivenessProgress] = useState<number>(0);
 
   // store
-  const depthCheck = useStore((store) => store.depthCheck);
+  const livenessMode = useStore((store) => store.livenessMode);
 
   // hooks
   const { t } = useTranslation();
@@ -95,8 +96,8 @@ export default function PunchCapture() {
   const kind: PunchKind = params.kind === 'OUT' ? 'OUT' : 'IN';
   const { play } = usePunchSound();
   const depthDevice = useFrontDepthDevice();
-  // 저장된 설정이 켜져 있어도 전면 깊이 카메라가 없으면 지시로 돌아간다
-  const useDepth = depthCheck && !!depthDevice;
+  // 저장된 설정이 depth 여도 전면 깊이 카메라가 없으면 지시로 돌아간다
+  const mode = resolveLivenessMode(livenessMode, !!depthDevice);
 
   // queries
   const { punch } = usePunch();
@@ -186,8 +187,8 @@ export default function PunchCapture() {
     <View className="flex size-full bg-black">
       <FaceCamera
         active={!captured && !rejected}
-        depth={useDepth}
-        liveness={!useDepth}
+        depth={mode === 'depth'}
+        liveness={mode === 'challenge'}
         onFaceVisibleChange={setFaceVisible}
         onCapture={handleCapture}
         onLivenessChange={handleLivenessChange}

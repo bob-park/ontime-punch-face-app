@@ -127,8 +127,14 @@
     "themeDark": "다크",
     "themeSystem": "시스템",
     "version": "앱 버전",
-    "depthCheck": "깊이 센서로 위조 방지",
-    "depthCheckDesc": "켜면 지시 없이 깊이로 판정합니다. 끄면 고개·눈·미소 지시를 사용합니다."
+    "liveness": "본인 확인 방식",
+    "livenessPin": "PIN 필요",
+    "livenessDepth": "TrueDepth",
+    "livenessChallenge": "지시",
+    "livenessOff": "사용 안 함",
+    "livenessDepthDesc": "깊이 센서로 실제 얼굴인지 판정합니다. 지시는 없습니다.",
+    "livenessChallengeDesc": "고개 돌리기·눈 깜박임·미소 지시를 따라야 촬영합니다.",
+    "livenessOffDesc": "확인 없이 얼굴이 보이면 바로 촬영합니다. 사진이나 화면도 통과합니다."
   },
   "clock": {
     "dawn": "늦은 시간까지 고생 많아요",

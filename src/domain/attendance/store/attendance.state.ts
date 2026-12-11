@@ -1,4 +1,5 @@
 import type { CapturedPhoto } from '@/shared/components/camera/FaceCamera.types';
+import type { LivenessMode } from '@/utils/livenessMode';
 import type { PunchKind, PunchOutcome } from '@/utils/punch';
 
 interface RecentPunch {
@@ -22,8 +23,8 @@ type AttendanceState = {
   clearRecentPunches: () => void;
   lastPunch?: LastPunch;
   setLastPunch: (lastPunch?: LastPunch) => void;
-  depthCheck: boolean;
-  setDepthCheck: (enabled: boolean) => void;
+  livenessMode: LivenessMode;
+  setLivenessMode: (mode: LivenessMode) => void;
 };
 
 export type { AttendanceState, RecentPunch, LastPunch };
