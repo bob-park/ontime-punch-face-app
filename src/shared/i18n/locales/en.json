@@ -49,17 +49,38 @@
     "auto": "The photo is taken automatically when a face is in view",
     "checking": "Checking",
     "noFace": "No face found. Try again.",
-    "noLocation": "Location unavailable, so nothing was recorded.",
+    "noLocation": "Location unavailable, so nothing was recorded. Tell a manager.",
     "error": "Couldn't record. Try again."
   },
+  "liveness": {
+    "front": "Look straight ahead",
+    "left": "Turn your head to the left",
+    "right": "Turn your head to the right",
+    "blink": "Blink your eyes",
+    "smile": "Smile",
+    "step": "{{current}} / {{total}}",
+    "failedTitle": "Follow the prompts and try again"
+  },
+  "depth": {
+    "spoofTitle": "Photos and screens can't be used to clock in or out",
+    "unknownTitle": "Couldn't verify your face",
+    "unknownBody": "Move your face into the frame and try again.",
+    "farTitle": "You're too far away",
+    "farBody": "Move closer and try again."
+  },
   "result": {
-    "title": "{{kind}} recorded for {{count}}",
+    "title_one": "{{kind}} recorded for {{count}} person",
+    "title_other": "{{kind}} recorded for {{count}} people",
     "titleNone": "No one was recorded",
     "unregisteredTag": "Unregistered face",
-    "unregistered": "Unregistered face · not recorded",
+    "unregistered": "Unregistered face · not recorded. Ask a manager to register your face.",
+    "skippedTag": "Not recorded",
+    "skipped": "One person at a time · not recorded",
     "noClockInToday": "No clock-in record today. Clock in first.",
     "failed": "Couldn't record. Try again.",
     "back": "Tap anywhere to go back",
+    "punchedAt": "{{time}} {{kind}}",
+    "photoLabel": "{{name}} · {{time}} {{kind}}",
     "expectedLeave": "expected leave {{time}}",
     "earlyLeave": "<b>{{duration}}</b> before expected <b>{{time}}</b>",
     "earlyLeaveStamp": "Early leave",
@@ -105,7 +126,9 @@
     "themeLight": "Light",
     "themeDark": "Dark",
     "themeSystem": "System",
-    "version": "App version"
+    "version": "App version",
+    "depthCheck": "Anti-spoofing with depth sensor",
+    "depthCheckDesc": "On: checks depth with no prompts. Off: uses head, blink and smile prompts."
   },
   "clock": {
     "dawn": "Working late — take care",

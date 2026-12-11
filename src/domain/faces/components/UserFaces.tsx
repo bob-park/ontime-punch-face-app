@@ -11,6 +11,7 @@ import { useUserSummary } from '@/domain/users/queries/users';
 import { ApiError } from '@/shared/api';
 import toUploadJpeg from '@/shared/components/camera/toUploadJpeg';
 import LoadingRing from '@/shared/components/loading/LoadingRing';
+import useTabBarSpace from '@/shared/components/tabs/useTabBarSpace';
 import { type FaceErrorKey, faceErrorKey } from '@/utils/faceError';
 
 import { useTranslation } from 'react-i18next';
@@ -22,6 +23,7 @@ export default function UserFaces({ userUniqueId }: Readonly<{ userUniqueId: str
 
   // hooks
   const { t } = useTranslation();
+  const tabBarSpace = useTabBarSpace();
   const router = useRouter();
   const { width } = useWindowDimensions();
 
@@ -125,7 +127,8 @@ export default function UserFaces({ userUniqueId }: Readonly<{ userUniqueId: str
         </View>
       ) : (
         <ScrollView
-          contentContainerClassName="flex-row flex-wrap gap-3 pb-28"
+          contentContainerClassName="flex-row flex-wrap gap-3"
+          contentContainerStyle={{ paddingBottom: tabBarSpace }}
           showsVerticalScrollIndicator={false}
           onMomentumScrollEnd={() => hasNextPage && fetchNextPage()}
         >

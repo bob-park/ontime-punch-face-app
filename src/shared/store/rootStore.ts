@@ -33,6 +33,7 @@ export const useStore = create<BoundState>()(
           userinfo?: UserInfo;
           themePreference?: ThemePreference;
           recentPunches: RecentPunch[];
+          depthCheck: boolean;
           pin?: StoredPin;
           pinFailures: number;
           pinLockedUntil?: number;
@@ -40,6 +41,7 @@ export const useStore = create<BoundState>()(
           userinfo: state.userinfo,
           themePreference: state.themePreference,
           recentPunches: state.recentPunches,
+          depthCheck: state.depthCheck,
           // shortcut: PIN 해시를 AsyncStorage 에 둔다(기기 저장소를 직접 읽을 수 있는 사람은 막지 못한다), 그 위협까지 막아야 하면 SecureStore 로 옮긴다
           pin: state.pin,
           pinFailures: state.pinFailures,

@@ -1,0 +1,144 @@
+<style>
+  .card-image { display: block !important; height: auto !important; padding: 0 !important; }
+  .tab { width: 100%; position: relative; aspect-ratio: 4/3; background: radial-gradient(ellipse at 50% 45%, #5a5148 0%, #2a2623 55%, #141210 100%); border-radius: 14px; overflow: hidden; color: #fff; font-family: -apple-system, 'Figtree', sans-serif; }
+  .face { position: absolute; left: 50%; top: 47%; transform: translate(-50%, -50%); width: 27%; aspect-ratio: 3/4; border-radius: 46% 46% 44% 44%; background: #a58c78; opacity: .55; }
+  .frame { position: absolute; left: 50%; top: 47%; transform: translate(-50%, -50%); height: 62%; aspect-ratio: 3/4; border-radius: 22px; border: 4px solid #64af4c; }
+  .top { position: absolute; left: 3%; top: 4%; display: flex; gap: 8px; align-items: center; }
+  .x { width: 30px; height: 30px; border-radius: 99px; background: #00000080; display: grid; place-items: center; font-size: 15px; }
+  .pill { background: #00000080; border-radius: 99px; padding: 5px 12px; font-size: 12px; font-weight: 600; }
+  .ic { width: 1em; height: 1em; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.15em; }
+  .dots { display: flex; gap: 5px; }
+  .dot { width: 18px; height: 5px; border-radius: 9px; background: #ffffff55; }
+  .dot.on { background: #fff; }
+  .bar { height: 4px; background: #ffffff33; border-radius: 9px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 60%; background: #fff; }
+  .a-card { position: absolute; left: 50%; bottom: 5%; transform: translateX(-50%); background: #000000b0; border-radius: 16px; padding: 10px 18px; min-width: 46%; display: grid; gap: 7px; }
+  .a-row { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 600; }
+  .a-row small { margin-left: auto; font-size: 11px; font-weight: 500; opacity: .8; }
+  .b-title { position: absolute; top: 5%; left: 50%; transform: translateX(-50%); text-align: center; font-size: 20px; font-weight: 600; text-shadow: 0 1px 6px #000; white-space: nowrap; }
+  .b-title small { display: block; font-size: 11px; font-weight: 500; opacity: .85; margin-top: 3px; }
+  .b-ring { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); height: 62%; aspect-ratio: 3/4; border-radius: 22px; border: 6px solid #ffffff40; border-top-color: #fff; border-right-color: #fff; }
+  .b-arrow { position: absolute; top: 50%; left: 24%; transform: translateY(-50%); font-size: 40px; }
+  .c-side { position: absolute; right: 0; top: 0; bottom: 0; width: 32%; background: #1b1b1b; padding: 14% 5% 0; display: grid; gap: 10px; align-content: start; }
+  .c-step { border-radius: 12px; padding: 9px 10px; font-size: 13px; font-weight: 600; display: flex; gap: 8px; align-items: center; background: #262626; color: #9e9e9e; }
+  .c-step.cur { background: #f1f1f1; color: #111; }
+  .c-step.done { color: #90ca90; }
+  .w-full { position: absolute; inset: 0; background: #c9303a; display: grid; place-content: center; justify-items: center; gap: 8px; text-align: center; padding: 8%; }
+  .w-full .big, .w-card .big { font-size: 44px; }
+  .w-t { font-size: 20px; font-weight: 600; }
+  .w-s { font-size: 12px; opacity: .9; }
+  .scrim { position: absolute; inset: 0; background: #000000cc; display: grid; place-items: center; }
+  .w-card { background: #262626; border-radius: 16px; padding: 18px 22px; width: 58%; display: grid; gap: 8px; justify-items: center; text-align: center; }
+  .w-card .big { color: #ff705d; }
+  .w-banner { position: absolute; left: 4%; right: 4%; top: 5%; background: #ffc4be; color: #a81c23; border-radius: 14px; padding: 10px 14px; display: flex; gap: 10px; align-items: center; font-size: 13px; font-weight: 600; text-align: left; }
+  .w-banner span small { display: block; font-weight: 400; font-size: 11px; }
+  .btn { background: #f1f1f1; color: #111; border-radius: 12px; padding: 7px 16px; font-size: 12px; font-weight: 600; margin-top: 4px; }
+  .set { background: #fff; color: #000; border-radius: 16px; padding: 14px 16px; display: flex; align-items: center; gap: 12px; max-width: 460px; font-family: -apple-system, sans-serif; }
+  .set b { font-size: 15px; font-weight: 600; display: block; }
+  .set small { font-size: 12px; color: #474747; }
+  .sw { margin-left: auto; width: 46px; height: 28px; border-radius: 99px; background: #1b1b1b; position: relative; flex: none; }
+  .sw::after { content: ''; position: absolute; right: 3px; top: 3px; width: 22px; height: 22px; border-radius: 99px; background: #fff; }
+  .tab { container-type: inline-size; }
+  .pill { font-size: 3cqw; } .x { width: 7cqw; height: 7cqw; font-size: 3.4cqw; }
+  .a-row { font-size: 4cqw; white-space: nowrap; } .a-row small { font-size: 2.8cqw; }
+  .b-title { font-size: 4.4cqw; top: 15%; } .b-title small { font-size: 2.8cqw; }
+  .b-ring, .tab.b .face { top: 60%; } .b-ring { height: 54%; } .b-arrow { font-size: 9cqw; top: 60%; }
+  .c-step { font-size: 3.1cqw; white-space: nowrap; padding: 2.4cqw; } .c-side { padding: 16% 2.5% 0; }
+  .w-t { font-size: 4.4cqw; } .w-s { font-size: 2.8cqw; } .w-card { width: 72%; padding: 4cqw; }
+  .w-full .big, .w-card .big { font-size: 10cqw; } .w-banner { font-size: 3.1cqw; } .w-banner span small { font-size: 2.6cqw; } .btn { font-size: 3cqw; }
+</style>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7" /></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+  <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01" /></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01" /></symbol>
+</svg>
+
+<h2>1. 지시 화면 — 어떤 배치가 좋을까요?</h2>
+<p class="subtitle">출근 버튼 → 카메라 → 지시 2개(무작위) → 자동 촬영. 예시는 "1/2 왼쪽 보기" 진행 중인 순간입니다.</p>
+
+<div class="cards">
+  <div class="card" data-choice="challenge-a" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="tab">
+        <div class="face"></div><div class="frame"></div>
+        <div class="top"><div class="x">✕</div><div class="pill">출근</div></div>
+        <div class="a-card">
+          <div class="a-row"><svg class="ic"><use href="#i-left" /></svg>고개를 왼쪽으로 돌려 주세요<small>1 / 2</small></div>
+          <div class="bar"><i></i></div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body"><h3>A. 아래 안내 카드</h3><p>지금 촬영 화면과 가장 비슷합니다. 아래 안내 문구 자리에 지시·단계·남은 시간 막대가 들어갑니다. 변경이 가장 작습니다.</p></div>
+  </div>
+
+  <div class="card" data-choice="challenge-b" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="tab b">
+        <div class="face"></div><div class="b-ring"></div>
+        <div class="top"><div class="x">✕</div><div class="pill">출근</div></div>
+        <div class="b-title">고개를 왼쪽으로 돌려 주세요<small>1 / 2</small></div>
+        <div class="b-arrow"><svg class="ic"><use href="#i-left" /></svg></div>
+      </div>
+    </div>
+    <div class="card-body"><h3>B. 안내선이 타이머</h3><p>지시는 위에 크게, 얼굴 옆에 방향 화살표, 안내선 테두리가 줄어들며 남은 시간을 보여 줍니다. 시선이 얼굴 주변에 머뭅니다.</p></div>
+  </div>
+
+  <div class="card" data-choice="challenge-c" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="tab">
+        <div class="face" style="left:34%"></div><div class="frame" style="left:34%"></div>
+        <div class="top"><div class="x">✕</div><div class="pill">출근</div></div>
+        <div class="c-side">
+          <div class="c-step cur"><svg class="ic"><use href="#i-left" /></svg>왼쪽 보기</div>
+          <div class="c-step"><svg class="ic"><use href="#i-smile" /></svg>미소 짓기</div>
+          <div class="bar"><i></i></div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body"><h3>C. 옆 단계 목록</h3><p>오른쪽 패널에 지시 2개를 목록으로 미리 보여 줍니다. 다음 할 일이 보이지만 카메라 영역이 줄고, 세로·폰에서는 아래로 내려야 합니다.</p></div>
+  </div>
+</div>
+
+<h2 style="margin-top:36px">2. 거절 경고 — 어떤 형태가 좋을까요?</h2>
+<p class="subtitle">깊이 판정이 사진·화면으로 나왔을 때. 경고음과 함께 뜨고 몇 초 뒤 홈으로 돌아갑니다.</p>
+
+<div class="cards">
+  <div class="card" data-choice="warn-a" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="tab"><div class="w-full">
+        <svg class="ic big"><use href="#i-warn" /></svg>
+        <div class="w-t">사진이나 화면으로는 출퇴근할 수 없습니다</div>
+        <div class="w-s">기록하지 않았습니다. 잠시 후 처음 화면으로 돌아갑니다.</div>
+        <div class="bar" style="width:140px"><i></i></div>
+      </div></div>
+    </div>
+    <div class="card-body"><h3>A. 전체 화면 경고</h3><p>화면 전체가 경고색으로 바뀝니다. 가장 강하고 멀리서도 보입니다.</p></div>
+  </div>
+
+  <div class="card" data-choice="warn-b" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="tab"><div class="face"></div><div class="scrim"><div class="w-card">
+        <svg class="ic big"><use href="#i-warn" /></svg>
+        <div class="w-t">사진이나 화면으로는 출퇴근할 수 없습니다</div>
+        <div class="w-s">기록하지 않았습니다.</div>
+        <div class="btn">확인 (4)</div>
+      </div></div></div>
+    </div>
+    <div class="card-body"><h3>B. 가운데 카드</h3><p>카메라를 어둡게 덮고 가운데 카드로 알립니다. 다른 화면들과 가장 잘 어울리고, 버튼으로 바로 닫을 수 있습니다.</p></div>
+  </div>
+
+  <div class="card" data-choice="warn-c" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="tab"><div class="face"></div><div class="frame" style="border-color:#ff705d"></div>
+        <div class="w-banner"><svg class="ic" style="font-size:22px"><use href="#i-warn" /></svg><span>사진이나 화면으로는 출퇴근할 수 없습니다<small>기록하지 않았습니다.</small></span></div>
+      </div>
+    </div>
+    <div class="card-body"><h3>C. 위 배너</h3><p>카메라는 그대로 두고 위에 배너만 띄웁니다. 가장 약합니다. 지금의 실패 안내(얼굴 없음 등)와 비슷한 강도입니다.</p></div>
+  </div>
+</div>
+
+<h2 style="margin-top:36px">3. 프로필 설정 줄 (참고)</h2>
+<p class="subtitle">전면 깊이를 지원하는 iOS 기기에서만 보입니다. 프로필 탭의 설정 카드에 한 줄로 들어갑니다.</p>
+<div class="set"><div><b>깊이 센서로 위조 방지</b><small>켜면 지시 없이 깊이로 판정합니다. 끄면 고개·눈·미소 지시를 사용합니다.</small></div><div class="sw"></div></div>

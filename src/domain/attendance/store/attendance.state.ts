@@ -22,6 +22,8 @@ type AttendanceState = {
   clearRecentPunches: () => void;
   lastPunch?: LastPunch;
   setLastPunch: (lastPunch?: LastPunch) => void;
+  depthCheck: boolean;
+  setDepthCheck: (enabled: boolean) => void;
 };
 
 export type { AttendanceState, RecentPunch, LastPunch };

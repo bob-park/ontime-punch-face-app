@@ -1,6 +1,6 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
-import { Text, View } from 'react-native';
+import { Text, View, useWindowDimensions } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -15,7 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 import UserAvatar from '@/shared/components/avatar/UserAvatar';
 import dayjs from '@/shared/dayjs';
-import { type PunchKind, type PunchOutcome, earlyLeaveMinutes, failureMessageKey } from '@/utils/punch';
+import { type PunchKind, type PunchOutcome, UNREGISTERED, earlyLeaveMinutes, failureMessageKey } from '@/utils/punch';
 
 import cx from 'classnames';
 import { useColorScheme } from 'nativewind';
@@ -33,10 +33,17 @@ interface PunchOutcomeCardProps {
   index: number;
 }
 
+// 이 폭부터 도장을 문구 옆에 둔다
+const WIDE_CARD = 440;
+
 export default function PunchOutcomeCard({ outcome, name, kind, at, index }: Readonly<PunchOutcomeCardProps>) {
+  // state
+  const [cardWidth, setCardWidth] = useState<number>();
+
   // hooks
   const { t } = useTranslation();
   const { colorScheme } = useColorScheme();
+  const { width } = useWindowDimensions();
   const reducedMotion = useReducedMotion();
   const enter = useSharedValue(reducedMotion ? 1 : 0);
   const stamp = useSharedValue(reducedMotion ? 1 : 0);
@@ -74,9 +81,17 @@ export default function PunchOutcomeCard({ outcome, name, kind, at, index }: Rea
 
   const recorded = outcome.status === 'recorded';
   const unregistered = outcome.status === 'unregistered';
+  const skipped = outcome.status === 'skipped';
+  // skipped 는 미등록 얼굴일 수도 있다
+  const anonymous = outcome.face.userUniqueId === UNREGISTERED;
   const punchLabel = t(kind === 'IN' ? 'punch.in' : 'punch.out');
+  // 좁은 화면에서는 도장을 문구 아래로 내려 이름과 문구가 폭을 쓰게 한다
+  // 도장을 옆에 둘지는 창이 아니라 카드 폭으로 정한다(세로로 든 태블릿은 창이 넓어도 카드가 좁다).
+  // 재기 전에는 결과 화면의 배치(768pt 부터 두 칸)로 어림한다
+  const wide = (cardWidth ?? (width >= 768 ? (width - 68) / 2 : width - 48)) >= WIDE_CARD;
 
   const time = (value: string) => dayjs(value).format('HH:mm');
+  const punchedAt = (value: string) => t('result.punchedAt', { time: time(value), kind: punchLabel });
   // 60분 이상이면 "x시간 x분" 으로 보여 준다
   const earlyHours = Math.floor(earlyMinutes / 60);
   const earlyRest = earlyMinutes % 60;
@@ -93,17 +108,39 @@ export default function PunchOutcomeCard({ outcome, name, kind, at, index }: Rea
 
   const message = recorded
     ? early && leaveAt
-      ? `${time(recordedOutcome?.clockOutTime ?? at)} ${punchLabel} · `
+      ? `${punchedAt(recordedOutcome?.clockOutTime ?? at)} · `
       : kind === 'IN' && leaveAt
-        ? `${time(at)} ${punchLabel} · ${t('result.expectedLeave', { time: time(leaveAt) })}`
-        : `${time(at)} ${punchLabel}`
+        ? `${punchedAt(at)} · ${t('result.expectedLeave', { time: time(leaveAt) })}`
+        : punchedAt(at)
     : unregistered
       ? t('result.unregistered')
-      : outcome.status === 'failed'
-        ? failureKey
-          ? t(failureKey)
-          : outcome.reason
-        : t('result.failed');
+      : skipped
+        ? t('result.skipped')
+        : outcome.status === 'failed'
+          ? failureKey
+            ? t(failureKey)
+            : outcome.reason
+          : t('result.failed');
+
+  const stampBadge = recorded && (
+    <Animated.View
+      className={cx('rounded-element border-[3px] px-3 py-1', {
+        'mt-2 self-start': !wide,
+        'border-success dark:border-success-dark': !early,
+        'border-warning-text dark:border-warning-text-dark': early,
+      })}
+      style={stampStyle}
+    >
+      <Text
+        className={cx('text-xl font-bold', {
+          'text-success dark:text-success-dark': !early,
+          'text-warning-text dark:text-warning-text-dark': early,
+        })}
+      >
+        {early ? t('result.earlyLeaveStamp') : punchLabel}
+      </Text>
+    </Animated.View>
+  );
 
   return (
     <Animated.View
@@ -112,23 +149,28 @@ export default function PunchOutcomeCard({ outcome, name, kind, at, index }: Rea
         'bg-warning-muted dark:bg-warning-muted-dark': early,
       })}
       style={cardStyle}
+      onLayout={(e) => setCardWidth(e.nativeEvent.layout.width)}
     >
       <UserAvatar
-        userUniqueId={unregistered ? undefined : outcome.face.userUniqueId}
-        name={unregistered ? '?' : name}
+        userUniqueId={anonymous ? undefined : outcome.face.userUniqueId}
+        name={anonymous ? '?' : name}
         size={52}
       />
       <View className="flex-1">
         <Text className="text-content dark:text-content-dark text-xl font-semibold" numberOfLines={1}>
-          {unregistered ? t('result.unregisteredTag') : (name ?? outcome.face.userUniqueId)}
+          {anonymous
+            ? t(skipped ? 'result.skippedTag' : 'result.unregisteredTag')
+            : (name ?? outcome.face.userUniqueId)}
         </Text>
         <Text
           className={cx('text-base', {
             'text-content-secondary dark:text-content-secondary-dark': recorded && !early,
             'text-warning-text dark:text-warning-text-dark font-semibold': early,
-            'text-warning-text dark:text-warning-text-dark': unregistered,
+            'text-warning-text dark:text-warning-text-dark': unregistered || skipped,
             'text-error-text dark:text-error-text-dark': outcome.status === 'failed',
           })}
+          lineBreakStrategyIOS="hangul-word"
+          textBreakStrategy="balanced"
         >
           {early && (
             <>
@@ -145,25 +187,9 @@ export default function PunchOutcomeCard({ outcome, name, kind, at, index }: Rea
             />
           )}
         </Text>
+        {!wide && stampBadge}
       </View>
-      {recorded && (
-        <Animated.View
-          className={cx('rounded-xl border-[3px] px-3 py-1', {
-            'border-success dark:border-success-dark': !early,
-            'border-warning-text dark:border-warning-text-dark': early,
-          })}
-          style={stampStyle}
-        >
-          <Text
-            className={cx('text-xl font-bold', {
-              'text-success dark:text-success-dark': !early,
-              'text-warning-text dark:text-warning-text-dark': early,
-            })}
-          >
-            {early ? t('result.earlyLeaveStamp') : punchLabel}
-          </Text>
-        </Animated.View>
-      )}
+      {wide && stampBadge}
     </Animated.View>
   );
 }

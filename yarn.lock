@@ -8794,6 +8794,7 @@ __metadata:
     react-native-uuid: "npm:^2.0.4"
     react-native-vision-camera: "npm:^5.2.5"
     react-native-vision-camera-face-detector: "npm:^2.1.0"
+    react-native-vision-camera-worklets: "npm:^5.2.5"
     react-native-web: "npm:^0.21.4"
     react-native-worklets: "npm:0.13.0"
     tailwindcss: "npm:^4.3.5"
@@ -9436,6 +9437,22 @@ __metadata:
     react-native-nitro-modules: ">= 0.35"
     react-native-vision-camera: ">= 5.0.10"
   checksum: 10c0/a19e4fc0d47ed3f131a5fb1f30b38c40ef33cc34a897ec0bd1b694cb261da77c0f9dc500e803b190734cd9a71c7d7ca0140f7b13fb497bb3beeec25cef6b4a95
+  languageName: node
+  linkType: hard
+
+"react-native-vision-camera-worklets@npm:^5.2.5":
+  version: 5.2.5
+  resolution: "react-native-vision-camera-worklets@npm:5.2.5"
+  peerDependencies:
+    react: "*"
+    react-native: "*"
+    react-native-nitro-modules: ">=0.37.2"
+    react-native-vision-camera: "*"
+    react-native-worklets: "*"
+  peerDependenciesMeta:
+    react-native-nitro-modules:
+      optional: true
+  checksum: 10c0/d8daacf44220295c3370694101813b46a2e8e5a8e2e4063992f40f03d2db42ca61df4bb1458f5c992447bac244930a8f2039786f25d4f5af75e46fdea925fd77
   languageName: node
   linkType: hard
 
