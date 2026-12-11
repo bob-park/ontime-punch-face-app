@@ -166,6 +166,10 @@ const SURFACES: [string, (x: number, y: number) => number, 'flat' | 'live'][] = 
   ['잡음 있는 굴곡 면', (x, y) => bowl(0.00004)(x, y) + noise(x, y), 'live'],
   // trimmedRmsM 약 4.3mm. 실기기 실제 얼굴의 가장 낮은 값(4.2mm) 근처
   ['굴곡이 얕은 잡음 있는 면', (x, y) => bowl(0.000036)(x, y) + noise(x, y), 'live'],
+  // 아래는 한 평면 검사(20% 를 빼고 맞춤)를 넘는 두 번째 면. 두 평면 검사가 막는다
+  ['평면 + 25% 가 20mm 앞(화면 위 엄지)', strip(0.25, -0.02), 'flat'],
+  ['평면 + 30% 가 50mm 뒤', strip(0.3, 0.05), 'flat'],
+  ['평면 + 50% 가 50mm 뒤', strip(0.5, 0.05), 'flat'],
 ];
 
 for (const [name, z, expected] of SURFACES) {
@@ -176,20 +180,26 @@ for (const [name, z, expected] of SURFACES) {
   });
 }
 
-// 지금 규칙으로는 못 막는다: 단차 trimmedRmsM 5.42mm 가 얕은 굴곡 면 4.3mm 보다 커서 어떤 FLAT_RMS_M 로도 둘을 가를 수 없다(final-fix-report.md)
-test('judgeDepth: 30mm 단차가 있는 두 평면은 live 가 아니다', { todo: '단차와 얼굴을 RMS 로 가를 수 없음' }, () => {
+test('judgeDepth: 30mm 단차가 있는 두 평면은 flat', () => {
   const data = frame((x, y) => noisyFlat(x, y) + (x < CX ? 0.03 : 0));
-  assert.notEqual(judgeDepth(data, W, BOX), 'live', `trimmedRmsM=${measureDepth(data, W, BOX).trimmedRmsM}`);
+  assert.equal(judgeDepth(data, W, BOX), 'flat', `twoPlaneRmsM=${measureDepth(data, W, BOX).twoPlaneRmsM}`);
 });
 
-test('judgeDepth: 0.6m 보다 먼 얼굴은 unknown', () => {
+test('judgeDepth: 범위 안이지만 잘라 낸 굴곡이 15mm 를 넘으면 unknown', () => {
+  const data = frame((x, y) => bowl(0.00019)(x, y) + noise(x, y));
+  const m = measureDepth(data, W, BOX);
+  assert.ok(m.rangeM < DEPTH.MAX_RANGE_M && m.rmsM < DEPTH.MAX_RMS_M && m.trimmedRmsM > 0.02);
+  assert.equal(judgeDepth(data, W, BOX), 'unknown');
+});
+
+test('judgeDepth: 0.6m 보다 먼 얼굴은 far', () => {
   assert.equal(
     judgeDepth(
       frame((x, y) => bowl(0.00004)(x, y) + 0.52),
       W,
       BOX,
     ),
-    'unknown',
+    'far',
   );
 });
 

@@ -21,6 +21,8 @@ interface PendingVerify {
   box: ScreenBox;
   /** 연달아 'live' 로 판정된 프레임 수 */
   lives: number;
+  /** 마지막으로 판정된 프레임. 시간 초과 때 'far' 였으면 'far' 로 끝낸다 */
+  last?: DepthVerdict;
   resolve: (verdict: DepthVerdict) => void;
   timer: ReturnType<typeof setTimeout>;
 }
@@ -109,7 +111,8 @@ export default function useDepthVerify(cameraRef: RefObject<CameraRef | null>): 
         return;
       }
 
-      // 'unknown' 프레임은 요청을 끝내지 않고(시간 초과까지 기다린다) 연속 'live' 만 끊는다
+      // 'unknown'·'far' 프레임은 요청을 끝내지 않고(시간 초과까지 기다린다) 연속 'live' 만 끊는다
+      pending.last = verdict;
       pending.lives = verdict === 'live' ? pending.lives + 1 : 0;
 
       if (pending.lives >= LIVE_FRAMES) {
@@ -166,7 +169,10 @@ export default function useDepthVerify(cameraRef: RefObject<CameraRef | null>): 
     const id = nextIdRef.current;
 
     return new Promise<DepthVerdict>((resolve) => {
-      const timer = setTimeout(() => handleFinish(id, 'unknown'), DEPTH.VERIFY_TIMEOUT_MS);
+      const timer = setTimeout(
+        () => handleFinish(id, pendingRef.current?.last === 'far' ? 'far' : 'unknown'),
+        DEPTH.VERIFY_TIMEOUT_MS,
+      );
 
       pendingRef.current = { id, box, lives: 0, resolve, timer };
       setRequest({ id, startedAt: Date.now(), faceRatio: box.ratio, corners });

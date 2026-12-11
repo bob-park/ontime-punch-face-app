@@ -59,11 +59,12 @@ const FAILURE_KEYS: Record<Exclude<PunchResult, 'done'>, string> = {
   error: 'capture.error',
 };
 
-type Rejection = 'liveness' | 'flat' | 'unknown';
+type Rejection = 'liveness' | 'flat' | 'far' | 'unknown';
 
 const REJECT_KEYS: Record<Rejection, { title: string; body?: string }> = {
   liveness: { title: 'liveness.failedTitle' },
   flat: { title: 'depth.spoofTitle' },
+  far: { title: 'depth.farTitle', body: 'depth.farBody' },
   unknown: { title: 'depth.unknownTitle', body: 'depth.unknownBody' },
 };
 
@@ -172,7 +173,7 @@ export default function PunchCapture() {
     setRejected('liveness');
   }, []);
 
-  const handleDepthReject = useCallback((verdict: 'flat' | 'unknown') => setRejected(verdict), []);
+  const handleDepthReject = useCallback((verdict: Exclude<Rejection, 'liveness'>) => setRejected(verdict), []);
 
   const handleCameraReady = useCallback(() => setCameraReady(true), []);
 

@@ -34,7 +34,7 @@ interface FaceTriggerProps {
    * 둘을 한 객체로 받아 재확인을 빠뜨릴 수 없게 한다
    */
   depth?: DepthCheck;
-  onDepthReject?: (verdict: 'flat' | 'unknown') => void;
+  onDepthReject?: (verdict: Exclude<DepthVerdict, 'live'>) => void;
   takePhoto: () => Promise<{ filePath: string }>;
 }
 

@@ -64,7 +64,9 @@
   "depth": {
     "spoofTitle": "Photos and screens can't be used to clock in or out",
     "unknownTitle": "Couldn't verify your face",
-    "unknownBody": "Move your face into the frame and try again."
+    "unknownBody": "Move your face into the frame and try again.",
+    "farTitle": "You're too far away",
+    "farBody": "Move closer and try again."
   },
   "result": {
     "title_one": "{{kind}} recorded for {{count}} person",

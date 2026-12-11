@@ -1,3 +1,4 @@
+import type { DepthVerdict } from '@/utils/depth';
 import type { Challenge } from '@/utils/liveness';
 
 import { CapturedPhoto } from './toUploadJpeg';
@@ -28,7 +29,7 @@ export interface FaceCameraProps {
   /** true 면 전면 TrueDepth 카메라로 얼굴 유지 뒤 깊이 판정이 'live' 일 때만 촬영한다. liveness 보다 우선하고 지시는 하지 않는다. */
   depth?: boolean;
   /** 깊이 판정이 'live' 가 아닐 때 한 번. 그 뒤로는 active 가 false→true 로 바뀌기 전까지 다시 판정·촬영하지 않는다. */
-  onDepthReject?: (verdict: 'flat' | 'unknown') => void;
+  onDepthReject?: (verdict: Exclude<DepthVerdict, 'live'>) => void;
   /** 실제 카메라 화면이 그려질 때 한 번. 권한 요청·거부·카메라 없음 안내 화면에서는 불리지 않는다. */
   onReady?: () => void;
 }

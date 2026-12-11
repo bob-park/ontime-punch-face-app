@@ -6,13 +6,17 @@ export const DEPTH = {
   MAX_RANGE_M: 0.15,
   /** 가장 잘 맞는 80% 점의 평면 RMS 잔차가 이보다 작으면 사진·화면 같은 평면(임시값, 실기기에서 다시 잰다) */
   FLAT_RMS_M: 0.003,
+  /** 두 평면으로 나눠 맞춘 RMS 가 이보다 작으면 평면 + 두 번째 면(엄지, 가장자리 뒤의 몸)으로 보고 평면(임시값) */
+  FLAT_TWO_PLANE_RMS_M: 0.0015,
+  /** 잘라 낸 굴곡이 이보다 크면 얼굴이 아니다(실제 얼굴 4.2~5.9mm, 임시값) */
+  MAX_TRIMMED_RMS_M: 0.015,
   /** 얼굴로 보기에 너무 큰 굴곡(전체 점의 RMS) */
   MAX_RMS_M: 0.04,
   /** 평면 맞춤마다 잔차가 큰 쪽에서 빼는 점의 비율 */
   TRIM_RATIO: 0.2,
   /** 처음 맞춤 뒤에 점을 골라 다시 맞추는 횟수 */
   TRIM_ROUNDS: 3,
-  /** 이보다 먼 평면의 잡음은 재 보지 않았다 */
+  /** 이보다 멀면 'far'(가까이 오도록 안내한다). 그보다 먼 평면의 잡음은 재 보지 않았다 */
   MAX_DISTANCE_M: 0.6,
   MIN_POINTS: 200,
   /** 다른 얼굴이 가장 큰 얼굴 넓이의 이 비율을 넘으면 어느 얼굴을 판정했는지 모호하다 */
@@ -20,7 +24,7 @@ export const DEPTH = {
   VERIFY_TIMEOUT_MS: 1000,
 };
 
-export type DepthVerdict = 'live' | 'flat' | 'unknown';
+export type DepthVerdict = 'live' | 'flat' | 'far' | 'unknown';
 
 export interface DepthMeasure {
   points: number;
@@ -29,7 +33,7 @@ export interface DepthMeasure {
   rangeM: number;
   rmsM: number;
   trimmedRmsM: number;
-  /** 측정용. 두 평면으로 가장 잘 나눴을 때 가까운 평면 잔차가 작은 1 − TRIM_RATIO 점의 RMS */
+  /** 두 평면으로 가장 잘 나눴을 때 가까운 평면 잔차가 작은 1 − TRIM_RATIO 점의 RMS */
   twoPlaneRmsM: number;
 }
 
@@ -185,7 +189,7 @@ function twoPlaneRms(u: Float64Array, v: Float64Array, z: Float64Array, inA: Uin
  * 상자 안의 유효 점(유한, 0 초과이고 깊이 중앙값에서 MAX_RANGE_M 이내) 수·비율, 깊이 중앙값,
  * 상위 10% − 하위 10% 깊이 차, 최소제곱 평면 z = a·x + b·y + c 의 RMS 잔차(rmsM, 전체 점)와
  * 평면에 가장 잘 맞는 1 − TRIM_RATIO 의 점만으로 다시 맞춘 RMS 잔차(trimmedRmsM).
- * 두 평면으로 나눠 맞춘 RMS(twoPlaneRmsM)는 측정용이고 판정에 쓰지 않는다.
+ * 두 평면으로 나눠 맞춘 RMS(twoPlaneRmsM).
  * 평면을 못 맞추면(유효 점 없음, 행렬식 0) 해당 RMS 는 NaN.
  */
 export function measureDepth(data: ArrayLike<number>, stride: number, box: DepthBox): DepthMeasure {
@@ -278,16 +282,22 @@ export function measureDepth(data: ArrayLike<number>, stride: number, box: Depth
   return { points: n, validRatio: n / area, medianM, rangeM, rmsM, trimmedRmsM, twoPlaneRmsM };
 }
 
-/** 판정할 수 없는 경우는 모두 'unknown'(fail closed). 'live' 는 한 평면으로 설명되지 않는 굴곡이 얼굴 범위 안에 있을 때만 */
+/**
+ * 판정할 수 없는 경우는 모두 'unknown', 너무 멀면 'far'(fail closed).
+ * 'live' 는 한 평면으로도 두 평면으로도 설명되지 않는 굴곡이 얼굴 범위 안에 있을 때만
+ */
 export function judgeDepth(data: ArrayLike<number>, stride: number, box: DepthBox): DepthVerdict {
   'worklet';
-  const { points, validRatio, medianM, rangeM, rmsM, trimmedRmsM } = measureDepth(data, stride, box);
+  const { points, validRatio, medianM, rangeM, rmsM, trimmedRmsM, twoPlaneRmsM } = measureDepth(data, stride, box);
   if (points < DEPTH.MIN_POINTS) return 'unknown';
   if (validRatio < DEPTH.MIN_VALID_RATIO) return 'unknown';
-  if (!(medianM <= DEPTH.MAX_DISTANCE_M)) return 'unknown';
+  if (!(medianM <= DEPTH.MAX_DISTANCE_M)) return 'far';
   if (rangeM > DEPTH.MAX_RANGE_M) return 'unknown';
   if (!Number.isFinite(trimmedRmsM)) return 'unknown';
   if (trimmedRmsM < DEPTH.FLAT_RMS_M) return 'flat';
+  // NaN 은 여기서 정하지 않는다(잡음 없는 평면은 위에서 이미 걸린다)
+  if (twoPlaneRmsM < DEPTH.FLAT_TWO_PLANE_RMS_M) return 'flat';
+  if (trimmedRmsM > DEPTH.MAX_TRIMMED_RMS_M) return 'unknown';
   if (!(rmsM <= DEPTH.MAX_RMS_M)) return 'unknown';
   return 'live';
 }

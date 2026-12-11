@@ -64,7 +64,9 @@
   "depth": {
     "spoofTitle": "사진이나 화면으로는 출퇴근할 수 없습니다",
     "unknownTitle": "얼굴을 확인하지 못했습니다",
-    "unknownBody": "얼굴을 안내선 안에 맞추고 다시 시도해 주세요."
+    "unknownBody": "얼굴을 안내선 안에 맞추고 다시 시도해 주세요.",
+    "farTitle": "너무 멀리 있습니다",
+    "farBody": "조금 더 가까이에서 다시 시도해 주세요."
   },
   "result": {
     "title_one": "{{count}}명 {{kind}} 기록 완료",
