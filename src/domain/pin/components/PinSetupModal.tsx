@@ -10,12 +10,16 @@ import { type PinLength, isValidPin } from '@/utils/pin';
 
 import { useTranslation } from 'react-i18next';
 
-export type PinSetupMode = 'set' | 'change' | 'remove';
+export type PinSetupMode = 'set' | 'change' | 'remove' | 'verify';
 
 type Step = 'current' | 'new' | 'confirm';
 
-/** PIN 등록(새 PIN → 확인), 변경(현재 PIN → 새 PIN → 확인), 제거(현재 PIN). */
-export default function PinSetupModal({ mode, onClose }: Readonly<{ mode: PinSetupMode; onClose: () => void }>) {
+/** PIN 등록(새 PIN → 확인), 변경(현재 PIN → 새 PIN → 확인), 제거(현재 PIN), 확인(현재 PIN, 맞으면 onVerified). */
+export default function PinSetupModal({
+  mode,
+  onClose,
+  onVerified,
+}: Readonly<{ mode: PinSetupMode; onClose: () => void; onVerified?: () => void }>) {
   // state
   const [step, setStep] = useState<Step>(mode === 'set' ? 'new' : 'current');
   const [length, setLength] = useState<PinLength>(4);
@@ -37,6 +41,12 @@ export default function PinSetupModal({ mode, onClose }: Readonly<{ mode: PinSet
     if (step === 'current') {
       if (!(await check(entered))) {
         setError(t('pin.wrong'));
+        return;
+      }
+
+      if (mode === 'verify') {
+        onVerified?.();
+        onClose();
         return;
       }
 
