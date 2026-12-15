@@ -13,6 +13,7 @@ import Animated, {
 
 import { Ionicons } from '@expo/vector-icons';
 
+import { formatDuration } from '@/domain/attendance/components/LeaveTimeCard';
 import UserAvatar from '@/shared/components/avatar/UserAvatar';
 import dayjs from '@/shared/dayjs';
 import { type PunchKind, type PunchOutcome, UNREGISTERED, earlyLeaveMinutes, failureMessageKey } from '@/utils/punch';
@@ -31,12 +32,21 @@ interface PunchOutcomeCardProps {
   kind: PunchKind;
   at: string;
   index: number;
+  /** 퇴근 예상 시간을 큰 카드가 따로 보여 줄 때 문구에서 뺀다 */
+  hideLeave?: boolean;
 }
 
 // 이 폭부터 도장을 문구 옆에 둔다
 const WIDE_CARD = 440;
 
-export default function PunchOutcomeCard({ outcome, name, kind, at, index }: Readonly<PunchOutcomeCardProps>) {
+export default function PunchOutcomeCard({
+  outcome,
+  name,
+  kind,
+  at,
+  index,
+  hideLeave,
+}: Readonly<PunchOutcomeCardProps>) {
   // state
   const [cardWidth, setCardWidth] = useState<number>();
 
@@ -88,19 +98,12 @@ export default function PunchOutcomeCard({ outcome, name, kind, at, index }: Rea
   // 좁은 화면에서는 도장을 문구 아래로 내려 이름과 문구가 폭을 쓰게 한다
   // 도장을 옆에 둘지는 창이 아니라 카드 폭으로 정한다(세로로 든 태블릿은 창이 넓어도 카드가 좁다).
   // 재기 전에는 결과 화면의 배치(768pt 부터 두 칸)로 어림한다
-  const wide = (cardWidth ?? (width >= 768 ? (width - 68) / 2 : width - 48)) >= WIDE_CARD;
+  // 퇴근 예상 시간을 큰 카드가 보여 주면 문구가 짧아("09:02 출근") 좁은 카드에서도 도장이 옆에 들어간다
+  const wide = !!hideLeave || (cardWidth ?? (width >= 768 ? (width - 68) / 2 : width - 48)) >= WIDE_CARD;
 
   const time = (value: string) => dayjs(value).format('HH:mm');
   const punchedAt = (value: string) => t('result.punchedAt', { time: time(value), kind: punchLabel });
-  // 60분 이상이면 "x시간 x분" 으로 보여 준다
-  const earlyHours = Math.floor(earlyMinutes / 60);
-  const earlyRest = earlyMinutes % 60;
-  const earlyDuration = [
-    earlyHours > 0 && t('result.hours', { count: earlyHours }),
-    (earlyRest > 0 || earlyHours === 0) && t('result.minutes', { count: earlyRest }),
-  ]
-    .filter(Boolean)
-    .join(' ');
+  const earlyDuration = formatDuration(earlyMinutes, t);
   const recordedOutcome = outcome.status === 'recorded' ? outcome : undefined;
   const leaveAt = recordedOutcome?.leaveWorkAt;
 
@@ -109,7 +112,7 @@ export default function PunchOutcomeCard({ outcome, name, kind, at, index }: Rea
   const message = recorded
     ? early && leaveAt
       ? `${punchedAt(recordedOutcome?.clockOutTime ?? at)} · `
-      : kind === 'IN' && leaveAt
+      : kind === 'IN' && leaveAt && !hideLeave
         ? `${punchedAt(at)} · ${t('result.expectedLeave', { time: time(leaveAt) })}`
         : punchedAt(at)
     : unregistered

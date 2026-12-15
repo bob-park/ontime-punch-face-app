@@ -5,10 +5,12 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from '
 
 import { useRouter } from 'expo-router';
 
+import LeaveTimeCard from '@/domain/attendance/components/LeaveTimeCard';
 import PunchOutcomeCard from '@/domain/attendance/components/PunchOutcomeCard';
 import PunchPhoto from '@/domain/attendance/components/PunchPhoto';
 import { SafeAreaView } from '@/shared/components/safe-area/SafeAreaView';
 import { useStore } from '@/shared/store/rootStore';
+import { leaveTimeFor } from '@/utils/punch';
 
 import { useTranslation } from 'react-i18next';
 
@@ -58,16 +60,19 @@ export default function PunchResult() {
   const recordedCount = lastPunch.outcomes.filter((outcome) => outcome.status === 'recorded').length;
   const kindLabel = t(lastPunch.kind === 'IN' ? 'punch.in' : 'punch.out');
   const wide = width >= 768;
+  const leaveAt = leaveTimeFor(lastPunch.kind, lastPunch.outcomes);
 
   return (
     <Pressable className="size-full" accessible={false} onPress={handleBack}>
       <SafeAreaView className="bg-body dark:bg-body-dark flex size-full">
         <View className={`flex-1 gap-5 p-6 ${wide ? 'flex-row' : 'flex-col'}`}>
           <PunchPhoto punch={lastPunch} />
-          <View className="flex-1 gap-4">
+          {/* 한 칸 배치에서 퇴근 시간 카드가 뜨면 사진을 1/3 로 줄여 사람 카드 자리를 남긴다 */}
+          <View className={`gap-4 ${leaveAt && !wide ? 'flex-[2]' : 'flex-1'}`}>
             <Text className="text-content dark:text-content-dark text-3xl font-semibold" accessibilityRole="header">
               {recordedCount > 0 ? t('result.title', { count: recordedCount, kind: kindLabel }) : t('result.titleNone')}
             </Text>
+            {leaveAt && <LeaveTimeCard at={lastPunch.at} leaveAt={leaveAt} />}
             <ScrollView contentContainerClassName="gap-3" showsVerticalScrollIndicator={false}>
               {lastPunch.outcomes.map((outcome, index) => (
                 <PunchOutcomeCard
@@ -77,6 +82,7 @@ export default function PunchResult() {
                   kind={lastPunch.kind}
                   at={lastPunch.at}
                   index={index}
+                  hideLeave={!!leaveAt}
                 />
               ))}
             </ScrollView>
