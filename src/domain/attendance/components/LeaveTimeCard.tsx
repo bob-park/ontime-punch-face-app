@@ -84,8 +84,9 @@ function RollDigit({
   const height = style.lineHeight;
 
   // hooks
-  const end = -(10 + to) * height;
-  const offset = useSharedValue(still ? end : -from * height);
+  // 몇 번째 줄을 보여 줄지(줄 단위). 픽셀로 두면 창 크기가 바뀌어 글자 크기가 달라질 때 다른 숫자가 보인다
+  const end = 10 + to;
+  const row = useSharedValue(still ? end : from);
 
   // useEffect
   useEffect(() => {
@@ -93,10 +94,10 @@ function RollDigit({
       return;
     }
 
-    offset.value = withDelay(index * ROLL_STAGGER_MS, withTiming(end, { duration: ROLL_MS, easing: ROLL_EASING }));
+    row.value = withDelay(index * ROLL_STAGGER_MS, withTiming(end, { duration: ROLL_MS, easing: ROLL_EASING }));
   }, []);
 
-  const reelStyle = useAnimatedStyle(() => ({ transform: [{ translateY: offset.value }] }));
+  const reelStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -row.value * height }] }));
 
   return (
     <View style={{ height, overflow: 'hidden' }}>
