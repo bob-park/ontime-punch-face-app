@@ -28,6 +28,10 @@ import { useTranslation } from 'react-i18next';
 const DIGIT_SIZE_MIN = 64;
 const DIGIT_SIZE_MAX = 160;
 const CARD_PADDING = 24;
+// 둥근 막대 1 의 굵기·높이·위치(글자 크기 대비). 글꼴의 다른 숫자 획과 눈으로 맞춘 값
+const ONE_WIDTH = 0.2;
+const ONE_HEIGHT = 0.7;
+const ONE_TOP = 0.2;
 const digitStyle = (size: number, fontFamily?: string) => ({
   fontFamily,
   fontSize: size,
@@ -103,10 +107,17 @@ function RollDigit({
       <Animated.View style={reelStyle}>
         {REEL.map((digit, n) => (
           // 줄 높이를 직접 정해 글자 측정값(시스템 글자 크기, 픽셀 반올림)에 따라 어긋나지 않게 한다
-          <View key={n} style={{ height }}>
-            <Text className={DIGIT_CLASS} style={style} allowFontScaling={false}>
-              {digit}
+          <View key={n} className="items-center justify-center" style={{ height }}>
+            {/* 1 은 글꼴의 꺾인 머리 없이 둥근 막대로 그린다. 폭은 보이지 않는 0 으로 다른 숫자와 맞춘다 */}
+            <Text className={DIGIT_CLASS} style={[style, digit === 1 && { opacity: 0 }]} allowFontScaling={false}>
+              {digit === 1 ? 0 : digit}
             </Text>
+            {digit === 1 && (
+              <View
+                className="bg-content dark:bg-content-dark absolute rounded-full"
+                style={{ width: size * ONE_WIDTH, height: size * ONE_HEIGHT, top: size * ONE_TOP }}
+              />
+            )}
           </View>
         ))}
       </Animated.View>
