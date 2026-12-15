@@ -98,9 +98,12 @@ function RollDigit({
     <View style={{ height, overflow: 'hidden' }}>
       <Animated.View style={reelStyle}>
         {REEL.map((digit, n) => (
-          <Text key={n} className={DIGIT_CLASS} style={style}>
-            {digit}
-          </Text>
+          // 줄 높이를 직접 정해 글자 측정값(시스템 글자 크기, 픽셀 반올림)에 따라 어긋나지 않게 한다
+          <View key={n} style={{ height }}>
+            <Text className={DIGIT_CLASS} style={style} allowFontScaling={false}>
+              {digit}
+            </Text>
+          </View>
         ))}
       </Animated.View>
     </View>
@@ -216,7 +219,7 @@ export default function LeaveTimeCard({ at, leaveAt }: Readonly<{ at: string; le
         <Animated.View className="flex-row" style={popStyle}>
           {digit(0)}
           {digit(1)}
-          <Text className={DIGIT_CLASS} style={digitStyle(size)}>
+          <Text className={DIGIT_CLASS} style={digitStyle(size)} allowFontScaling={false}>
             :
           </Text>
           {digit(2)}
