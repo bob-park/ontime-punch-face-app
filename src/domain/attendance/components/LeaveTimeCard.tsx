@@ -13,8 +13,6 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { useFonts } from 'expo-font';
-
 import { Ionicons } from '@expo/vector-icons';
 
 import dayjs from '@/shared/dayjs';
@@ -29,11 +27,12 @@ const DIGIT_SIZE_MIN = 64;
 const DIGIT_SIZE_MAX = 160;
 const CARD_PADDING = 24;
 // 둥근 막대 1 의 굵기·높이·위치(글자 크기 대비). 글꼴의 다른 숫자 획과 눈으로 맞춘 값
-const ONE_WIDTH = 0.2;
-const ONE_HEIGHT = 0.7;
-const ONE_TOP = 0.2;
-const digitStyle = (size: number, fontFamily?: string) => ({
-  fontFamily,
+const ONE_WIDTH = 0.22;
+const ONE_HEIGHT = 0.745;
+const ONE_TOP = 0.14;
+// ui-rounded: iOS 의 둥근 시스템 글꼴(SF Rounded). 읽기 쉽고 굵기를 고를 수 있다. 없는 플랫폼은 기본 글꼴로 보인다
+const digitStyle = (size: number) => ({
+  fontFamily: 'ui-rounded',
   fontSize: size,
   lineHeight: Math.round(size * 1.1),
   fontVariant: ['tabular-nums' as const],
@@ -82,9 +81,8 @@ function RollDigit({
   index,
   still,
   size,
-  fontFamily,
-}: Readonly<{ from: number; to: number; index: number; still: boolean; size: number; fontFamily?: string }>) {
-  const style = digitStyle(size, fontFamily);
+}: Readonly<{ from: number; to: number; index: number; still: boolean; size: number }>) {
+  const style = digitStyle(size);
   const height = style.lineHeight;
 
   // hooks
@@ -158,9 +156,6 @@ export default function LeaveTimeCard({ at, leaveAt }: Readonly<{ at: string; le
   const { t } = useTranslation();
   const { width, height } = useWindowDimensions();
   const { colorScheme } = useColorScheme();
-  // 홈 화면 시계와 같은 둥근 글꼴. 불러오기 전에는 시스템 글꼴로 보인다
-  const [fontLoaded] = useFonts({ Fredoka: require('@/assets/fonts/Fredoka-SemiBold.ttf') });
-  const fontFamily = fontLoaded ? 'Fredoka' : undefined;
   const reducedMotion = useReducedMotion();
   const pop = useSharedValue(1);
   const badge = useSharedValue(reducedMotion ? 1 : 0);
@@ -212,14 +207,7 @@ export default function LeaveTimeCard({ at, leaveAt }: Readonly<{ at: string; le
   const punchedAt = t('result.punchedAt', { time: dayjs(at).format('HH:mm'), kind: t('punch.in') });
 
   const digit = (index: number) => (
-    <RollDigit
-      from={Number(from[index])}
-      to={Number(to[index])}
-      index={index}
-      still={reducedMotion}
-      size={size}
-      fontFamily={fontFamily}
-    />
+    <RollDigit from={Number(from[index])} to={Number(to[index])} index={index} still={reducedMotion} size={size} />
   );
 
   return (
@@ -244,7 +232,7 @@ export default function LeaveTimeCard({ at, leaveAt }: Readonly<{ at: string; le
         <Animated.View className="flex-row" style={popStyle}>
           {digit(0)}
           {digit(1)}
-          <Text className={DIGIT_CLASS} style={digitStyle(size, fontFamily)} allowFontScaling={false}>
+          <Text className={DIGIT_CLASS} style={digitStyle(size)} allowFontScaling={false}>
             :
           </Text>
           {digit(2)}
