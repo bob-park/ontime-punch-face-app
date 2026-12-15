@@ -13,6 +13,7 @@ import Animated, {
 
 import { Ionicons } from '@expo/vector-icons';
 
+import { formatDuration } from '@/domain/attendance/components/LeaveTimeCard';
 import UserAvatar from '@/shared/components/avatar/UserAvatar';
 import dayjs from '@/shared/dayjs';
 import { type PunchKind, type PunchOutcome, UNREGISTERED, earlyLeaveMinutes, failureMessageKey } from '@/utils/punch';
@@ -31,12 +32,21 @@ interface PunchOutcomeCardProps {
   kind: PunchKind;
   at: string;
   index: number;
+  /** 퇴근 예상 시간을 큰 카드가 따로 보여 줄 때 문구에서 뺀다 */
+  hideLeave?: boolean;
 }
 
 // 이 폭부터 도장을 문구 옆에 둔다
 const WIDE_CARD = 440;
 
-export default function PunchOutcomeCard({ outcome, name, kind, at, index }: Readonly<PunchOutcomeCardProps>) {
+export default function PunchOutcomeCard({
+  outcome,
+  name,
+  kind,
+  at,
+  index,
+  hideLeave,
+}: Readonly<PunchOutcomeCardProps>) {
   // state
   const [cardWidth, setCardWidth] = useState<number>();
 
@@ -92,15 +102,7 @@ export default function PunchOutcomeCard({ outcome, name, kind, at, index }: Rea
 
   const time = (value: string) => dayjs(value).format('HH:mm');
   const punchedAt = (value: string) => t('result.punchedAt', { time: time(value), kind: punchLabel });
-  // 60분 이상이면 "x시간 x분" 으로 보여 준다
-  const earlyHours = Math.floor(earlyMinutes / 60);
-  const earlyRest = earlyMinutes % 60;
-  const earlyDuration = [
-    earlyHours > 0 && t('result.hours', { count: earlyHours }),
-    (earlyRest > 0 || earlyHours === 0) && t('result.minutes', { count: earlyRest }),
-  ]
-    .filter(Boolean)
-    .join(' ');
+  const earlyDuration = formatDuration(earlyMinutes, t);
   const recordedOutcome = outcome.status === 'recorded' ? outcome : undefined;
   const leaveAt = recordedOutcome?.leaveWorkAt;
 
@@ -109,7 +111,7 @@ export default function PunchOutcomeCard({ outcome, name, kind, at, index }: Rea
   const message = recorded
     ? early && leaveAt
       ? `${punchedAt(recordedOutcome?.clockOutTime ?? at)} · `
-      : kind === 'IN' && leaveAt
+      : kind === 'IN' && leaveAt && !hideLeave
         ? `${punchedAt(at)} · ${t('result.expectedLeave', { time: time(leaveAt) })}`
         : punchedAt(at)
     : unregistered

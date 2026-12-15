@@ -82,6 +82,8 @@
     "punchedAt": "{{time}} {{kind}}",
     "photoLabel": "{{name}} · {{time}} {{kind}}",
     "expectedLeave": "퇴근 예상 {{time}}",
+    "leaveTitle": "오늘의 퇴근 시간",
+    "leaveIn": "{{duration}} 뒤",
     "earlyLeave": "예상 <b>{{time}}</b> 보다 <b>{{duration}}</b> 이릅니다",
     "earlyLeaveStamp": "조기 퇴근",
     "hours": "{{count}}시간",
