@@ -194,3 +194,19 @@ export function failureMessageKey(reason: string): FailureMessageKey | undefined
 
   return undefined;
 }
+
+const LEAVE_DIGIT_MIN = 64;
+const LEAVE_DIGIT_MAX = 160;
+// 퇴근 시간 카드의 좌우 안쪽 여백(p-6) 합
+const LEAVE_CARD_PADDING = 48;
+
+/**
+ * 퇴근 시간 큰 카드의 글자 크기. "18:02" 의 폭은 글자 크기의 약 2.9배라 카드 안쪽 폭에 맞추고,
+ * 화면이 낮으면 사람 카드가 밀려나지 않게 높이로도 묶는다(두 칸 배치 1/5, 한 칸 배치 12%).
+ */
+export function leaveDigitSize(cardWidth: number, windowHeight: number, wide: boolean): number {
+  const byWidth = (cardWidth - LEAVE_CARD_PADDING) / 2.9;
+  const byHeight = windowHeight * (wide ? 0.2 : 0.12);
+
+  return Math.max(LEAVE_DIGIT_MIN, Math.floor(Math.min(LEAVE_DIGIT_MAX, byWidth, byHeight)));
+}

@@ -18,16 +18,12 @@ import { useFonts } from 'expo-font';
 import { Ionicons } from '@expo/vector-icons';
 
 import dayjs from '@/shared/dayjs';
-import { minutesBetween } from '@/utils/punch';
+import { leaveDigitSize, minutesBetween } from '@/utils/punch';
 
 import type { TFunction } from 'i18next';
 import { useColorScheme } from 'nativewind';
 import { useTranslation } from 'react-i18next';
 
-// "18:02" 의 폭은 글자 크기의 약 2.7배다. 카드 폭에 맞춰 키우되 이 범위 안에서
-const DIGIT_SIZE_MIN = 64;
-const DIGIT_SIZE_MAX = 160;
-const CARD_PADDING = 24;
 const digitStyle = (size: number, fontFamily?: string) => ({
   fontFamily,
   fontSize: size,
@@ -135,6 +131,7 @@ function ConfettiPiece({
 
 export default function LeaveTimeCard({ at, leaveAt }: Readonly<{ at: string; leaveAt: string }>) {
   // state
+  const [cardWidth, setCardWidth] = useState<number>();
   const [pieces] = useState<Piece[]>(() =>
     Array.from({ length: CONFETTI_COUNT }, (_, n) => {
       const angle = (n / CONFETTI_COUNT) * Math.PI * 2;
@@ -187,9 +184,8 @@ export default function LeaveTimeCard({ at, leaveAt }: Readonly<{ at: string; le
   const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
 
   const wide = width >= 768;
-  // 결과 화면의 배치(768pt 부터 두 칸)로 어림한 카드 폭
-  const cardWidth = wide ? (width - 68) / 2 : width - 48;
-  const size = Math.max(DIGIT_SIZE_MIN, Math.min(DIGIT_SIZE_MAX, Math.floor((cardWidth - CARD_PADDING * 2) / 2.9)));
+  // 재기 전에는 결과 화면의 배치(768pt 부터 두 칸)로 어림한다
+  const size = leaveDigitSize(cardWidth ?? (wide ? (width - 68) / 2 : width - 48), height, wide);
   const sparkle = (
     <Animated.View style={twinkleStyle}>
       <Ionicons name="sparkles" size={wide ? 24 : 18} color={colorScheme === 'dark' ? '#90ca90' : '#1f6a24'} />
@@ -215,8 +211,10 @@ export default function LeaveTimeCard({ at, leaveAt }: Readonly<{ at: string; le
   return (
     <View
       className="bg-surface dark:bg-surface-dark rounded-container items-center justify-center gap-2 p-6"
-      // 한 번에 한 명만 기록하므로 화면 높이의 1/3 을 퇴근 시간에 쓴다
-      style={{ minHeight: height / 3 }}
+      // 한 번에 한 명만 기록하므로 두 칸 배치에서는 화면 높이의 1/3 을 퇴근 시간에 쓴다.
+      // 한 칸 배치(휴대폰)에서는 사람 카드가 밀려나므로 내용 높이만큼만 쓴다
+      style={wide ? { minHeight: height / 3 } : undefined}
+      onLayout={(e) => setCardWidth(e.nativeEvent.layout.width)}
       accessible
       accessibilityLabel={`${t('result.leaveTitle')} ${leaveTime}`}
     >

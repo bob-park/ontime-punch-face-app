@@ -98,7 +98,8 @@ export default function PunchOutcomeCard({
   // 좁은 화면에서는 도장을 문구 아래로 내려 이름과 문구가 폭을 쓰게 한다
   // 도장을 옆에 둘지는 창이 아니라 카드 폭으로 정한다(세로로 든 태블릿은 창이 넓어도 카드가 좁다).
   // 재기 전에는 결과 화면의 배치(768pt 부터 두 칸)로 어림한다
-  const wide = (cardWidth ?? (width >= 768 ? (width - 68) / 2 : width - 48)) >= WIDE_CARD;
+  // 퇴근 예상 시간을 큰 카드가 보여 주면 문구가 짧아("09:02 출근") 좁은 카드에서도 도장이 옆에 들어간다
+  const wide = !!hideLeave || (cardWidth ?? (width >= 768 ? (width - 68) / 2 : width - 48)) >= WIDE_CARD;
 
   const time = (value: string) => dayjs(value).format('HH:mm');
   const punchedAt = (value: string) => t('result.punchedAt', { time: time(value), kind: punchLabel });

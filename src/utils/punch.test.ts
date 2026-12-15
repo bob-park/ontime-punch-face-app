@@ -9,6 +9,7 @@ import {
   errorReason,
   failureMessageKey,
   isEarlyLeave,
+  leaveDigitSize,
   leaveTimeFor,
   minutesBetween,
   pickTodayRecordId,
@@ -327,4 +328,17 @@ test('leaveTimeFor: 출근이 기록되고 퇴근 예상 시간이 있을 때만
   assert.equal(leaveTimeFor('IN', [{ face: me, status: 'recorded', leaveWorkAt: 'not a date' }]), undefined);
   assert.equal(leaveTimeFor('IN', [{ face: me, status: 'failed', reason: 'X' }]), undefined);
   assert.equal(leaveTimeFor('IN', []), undefined);
+});
+
+test('leaveDigitSize: 카드 폭과 화면 높이 안에 들어가는 글자 크기', () => {
+  // 아이패드 가로: 폭이 넉넉해도 160 을 넘지 않는다
+  assert.equal(leaveDigitSize(620, 1032, true), 160);
+  // 아이폰 세로: "18:02"(글자 크기의 2.9배)가 안쪽 폭 297 에 들어간다
+  assert.equal(leaveDigitSize(345, 852, false), 102);
+  // 좁고 낮은 창: 사람 카드 자리를 남기려고 높이의 12% 를 넘지 않는다
+  assert.equal(leaveDigitSize(345, 700, false), 84);
+  // 아이폰 가로(두 칸): 높이 393 의 1/5 을 넘지 않는다
+  assert.equal(leaveDigitSize(333, 393, true), 78);
+  // 아주 좁아도 64 아래로 내려가지 않는다
+  assert.equal(leaveDigitSize(200, 852, false), 64);
 });

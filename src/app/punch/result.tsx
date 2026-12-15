@@ -67,7 +67,8 @@ export default function PunchResult() {
       <SafeAreaView className="bg-body dark:bg-body-dark flex size-full">
         <View className={`flex-1 gap-5 p-6 ${wide ? 'flex-row' : 'flex-col'}`}>
           <PunchPhoto punch={lastPunch} />
-          <View className="flex-1 gap-4">
+          {/* 한 칸 배치에서 퇴근 시간 카드가 뜨면 사진을 1/3 로 줄여 사람 카드 자리를 남긴다 */}
+          <View className={`gap-4 ${leaveAt && !wide ? 'flex-[2]' : 'flex-1'}`}>
             <Text className="text-content dark:text-content-dark text-3xl font-semibold" accessibilityRole="header">
               {recordedCount > 0 ? t('result.title', { count: recordedCount, kind: kindLabel }) : t('result.titleNone')}
             </Text>
