@@ -9,6 +9,8 @@ import {
   errorReason,
   failureMessageKey,
   isEarlyLeave,
+  leaveTimeFor,
+  minutesBetween,
   pickTodayRecordId,
   recordPunches,
   soundFor,
@@ -304,4 +306,25 @@ test('가장 큰 얼굴이 미등록이면 아무도 기록하지 않는다', as
 
 test('skipped 만 있으면 실패음', () => {
   assert.equal(soundFor([{ face: sized(A, 10), status: 'skipped' }]), 'failure');
+});
+
+test('minutesBetween: 출근부터 퇴근 예상까지의 분', () => {
+  assert.equal(minutesBetween('2026-12-15T09:02:00', '2026-12-15T18:02:00'), 540);
+  assert.equal(minutesBetween('2026-12-15T09:02:30', '2026-12-15T18:02:00'), 539);
+  assert.equal(minutesBetween('2026-12-15T09:02:00.123456', '2026-12-15T18:02:00.654321'), 540);
+  assert.equal(minutesBetween('2026-12-15T18:02:00', '2026-12-15T09:02:00'), 0);
+  assert.equal(minutesBetween('2026-12-15T09:02:00', '2026-12-15T09:02:00'), 0);
+  assert.equal(minutesBetween('2026-12-15T09:02:00', 'not a date'), 0);
+});
+
+test('leaveTimeFor: 출근이 기록되고 퇴근 예상 시간이 있을 때만', () => {
+  const me = face('u1');
+  const recorded = { face: me, status: 'recorded', leaveWorkAt: '2026-12-15T18:02:00' } as const;
+
+  assert.equal(leaveTimeFor('IN', [{ face: me, status: 'skipped' }, recorded]), '2026-12-15T18:02:00');
+  assert.equal(leaveTimeFor('OUT', [recorded]), undefined);
+  assert.equal(leaveTimeFor('IN', [{ face: me, status: 'recorded' }]), undefined);
+  assert.equal(leaveTimeFor('IN', [{ face: me, status: 'recorded', leaveWorkAt: 'not a date' }]), undefined);
+  assert.equal(leaveTimeFor('IN', [{ face: me, status: 'failed', reason: 'X' }]), undefined);
+  assert.equal(leaveTimeFor('IN', []), undefined);
 });

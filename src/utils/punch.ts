@@ -133,16 +133,37 @@ function toMillis(value: string): number {
   return new Date(value.replace(/(\.\d{3})\d+/, '$1')).getTime();
 }
 
+/** from 에서 to 까지 몇 분인지(내림). 0 이하이거나 어느 쪽이든 읽을 수 없으면 0. */
+export function minutesBetween(from: string, to: string): number {
+  const diff = toMillis(to) - toMillis(from);
+
+  // 내림: 1분이 안 되는 차이는 0 으로 본다. 읽을 수 없는 값(NaN)도 0
+  return diff > 0 ? Math.floor(diff / 60_000) : 0;
+}
+
 /** 실제 퇴근 시간이 퇴근 예상 시간보다 몇 분 이른지(내림). 이르지 않거나 값이 없거나 읽을 수 없으면 0. */
 export function earlyLeaveMinutes(outcome: PunchOutcome): number {
   if (outcome.status !== 'recorded' || !outcome.leaveWorkAt || !outcome.clockOutTime) {
     return 0;
   }
 
-  const early = toMillis(outcome.leaveWorkAt) - toMillis(outcome.clockOutTime);
+  // 1분이 안 되는 차이(예상 시각 직전에 찍은 경우)는 조기 퇴근으로 보지 않는다
+  return minutesBetween(outcome.clockOutTime, outcome.leaveWorkAt);
+}
 
-  // 내림: 1분이 안 되는 차이(예상 시각 직전에 찍은 경우)는 조기 퇴근으로 보지 않는다
-  return early > 0 ? Math.floor(early / 60_000) : 0;
+/** 출근 결과 화면에 크게 보여 줄 퇴근 예상 시간. 출근이 기록되고 읽을 수 있는 예상 시간이 있을 때만. */
+export function leaveTimeFor(kind: PunchKind, outcomes: PunchOutcome[]): string | undefined {
+  if (kind !== 'IN') {
+    return undefined;
+  }
+
+  for (const outcome of outcomes) {
+    if (outcome.status === 'recorded' && outcome.leaveWorkAt && !Number.isNaN(toMillis(outcome.leaveWorkAt))) {
+      return outcome.leaveWorkAt;
+    }
+  }
+
+  return undefined;
 }
 
 export function isEarlyLeave(outcome: PunchOutcome): boolean {
