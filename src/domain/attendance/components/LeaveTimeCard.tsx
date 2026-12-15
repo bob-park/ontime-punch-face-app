@@ -31,7 +31,7 @@ const digitStyle = (size: number) => ({
   lineHeight: Math.round(size * 1.1),
   fontVariant: ['tabular-nums' as const],
 });
-const DIGIT_CLASS = 'text-content dark:text-content-dark font-semibold';
+const DIGIT_CLASS = 'text-content dark:text-content-dark font-extrabold';
 // 0~9 를 두 번 쌓아 어느 숫자에서 출발해도 한 바퀴 더 굴러 도착하게 한다
 const REEL = Array.from({ length: 20 }, (_, n) => n % 10);
 
