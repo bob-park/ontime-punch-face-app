@@ -39,7 +39,7 @@ export default function FaceCapture() {
   // hooks
   const { t } = useTranslation();
   const router = useRouter();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const { colorScheme } = useColorScheme();
   const { userId } = useLocalSearchParams<{ userId: string }>();
 
@@ -89,7 +89,11 @@ export default function FaceCapture() {
         />
 
         <SafeAreaView className="absolute inset-0" pointerEvents="box-none">
-          <View className="flex flex-row items-center gap-3 p-5" pointerEvents="box-none">
+          {/* 가로 화면은 높이가 모자라 얼굴 틀이 작아지므로, 위쪽 줄을 띄워 그 높이까지 틀이 쓰게 한다 */}
+          <View
+            className={cx('flex flex-row items-center gap-3 p-5', { 'absolute top-0 left-0 z-10': width > height })}
+            pointerEvents="box-none"
+          >
             <TouchableOpacity
               className="size-12 items-center justify-center rounded-full bg-black/50"
               accessibilityRole="button"
@@ -109,7 +113,7 @@ export default function FaceCapture() {
             <View
               className={
                 // 얼굴이 감지되면 색뿐 아니라 굵기도 바뀐다 (색만으로 상태를 전하지 않는다)
-                cx('aspect-[3/4] h-[62%] rounded-[32px]', {
+                cx('aspect-[3/4] h-[88%] rounded-[32px]', {
                   'border-success-dark border-[6px]': faceVisible,
                   'border-4 border-white/70': !faceVisible,
                 })
