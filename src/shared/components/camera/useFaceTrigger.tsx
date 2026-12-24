@@ -176,6 +176,11 @@ export default function useFaceTrigger({
       return;
     }
 
+    // 버튼을 누르려고 뻗은 팔이 얼굴을 잠깐 가려도 버튼이 바로 꺼지지 않게, 걸어 둔 lost 타이머에 맡긴다
+    if (shutterRef && ratio < MIN_FACE_RATIO) {
+      return;
+    }
+
     clearTimeout(lostTimerRef.current);
 
     if (ratio < MIN_FACE_RATIO) {
