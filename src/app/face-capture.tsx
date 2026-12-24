@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
-import { Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { Pressable, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 
 import { Image } from 'expo-image';
-import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 
 import { Ionicons } from '@expo/vector-icons';
 
@@ -17,11 +18,17 @@ import { type FaceErrorKey, faceErrorKey } from '@/utils/faceError';
 import { isFacesLocked } from '@/utils/pin';
 
 import cx from 'classnames';
+import { useColorScheme } from 'nativewind';
 import { useTranslation } from 'react-i18next';
 
 export default function FaceCapture() {
+  // ref
+  const shutterRef = useRef<() => void>(null);
+
   // state
   const [faceVisible, setFaceVisible] = useState<boolean>(false);
+  // 권한 요청·거부·카메라 없음 안내 위에는 촬영 버튼을 그리지 않는다
+  const [cameraReady, setCameraReady] = useState<boolean>(false);
   const [photo, setPhoto] = useState<CapturedPhoto>();
   const [errorKey, setErrorKey] = useState<FaceErrorKey>();
 
@@ -33,6 +40,7 @@ export default function FaceCapture() {
   const { t } = useTranslation();
   const router = useRouter();
   const { width } = useWindowDimensions();
+  const { colorScheme } = useColorScheme();
   const { userId } = useLocalSearchParams<{ userId: string }>();
 
   // queries
@@ -41,6 +49,9 @@ export default function FaceCapture() {
     { userUniqueId: userId },
     { onSuccess: () => router.back(), onError: (error) => setErrorKey(faceErrorKey(error.status)) },
   );
+
+  const themeStatusBarStyle = colorScheme === 'dark' ? 'light' : 'dark';
+  const cameraStatusBarStyle = cameraReady ? 'light' : themeStatusBarStyle;
 
   // handle
   const handleRetake = () => {
@@ -66,7 +77,16 @@ export default function FaceCapture() {
   if (!photo) {
     return (
       <View className="flex size-full bg-black">
-        <FaceCamera active onFaceVisibleChange={setFaceVisible} onCapture={setPhoto} />
+        {/* 상단 바는 단계마다 지정한다: 화면 안에서 준 옵션은 렌더를 멈춰도 이전 값으로 돌아가지 않는다 */}
+        <Stack.Screen options={{ statusBarStyle: cameraStatusBarStyle }} />
+        <StatusBar style={cameraStatusBarStyle} />
+        <FaceCamera
+          active
+          shutterRef={shutterRef}
+          onFaceVisibleChange={setFaceVisible}
+          onCapture={setPhoto}
+          onReady={() => setCameraReady(true)}
+        />
 
         <SafeAreaView className="absolute inset-0" pointerEvents="box-none">
           <View className="flex flex-row items-center gap-3 p-5" pointerEvents="box-none">
@@ -97,12 +117,25 @@ export default function FaceCapture() {
             />
           </View>
 
-          <View className="items-center p-8" pointerEvents="none">
-            <View className="items-center gap-1 rounded-2xl bg-black/50 px-6 py-3">
-              <Text className="text-xl font-semibold text-white">{t('capture.guide')}</Text>
-              <Text className="text-base text-white/80">{t('capture.auto')}</Text>
+          {cameraReady && (
+            <View className="items-center gap-5 p-8" pointerEvents="box-none">
+              <View className="items-center gap-1 rounded-2xl bg-black/50 px-6 py-3" pointerEvents="none">
+                <Text className="text-xl font-semibold text-white">{t('capture.guide')}</Text>
+                <Text className="text-center text-base text-white/80">{t('capture.manual')}</Text>
+              </View>
+              <Pressable
+                className={cx('size-20 rounded-full border-4 border-white p-1 active:opacity-70', {
+                  'opacity-40': !faceVisible,
+                })}
+                accessibilityRole="button"
+                accessibilityLabel={t('capture.shutter')}
+                disabled={!faceVisible}
+                onPress={() => shutterRef.current?.()}
+              >
+                <View className="flex-1 rounded-full bg-white" />
+              </Pressable>
             </View>
-          </View>
+          )}
         </SafeAreaView>
       </View>
     );
@@ -113,6 +146,7 @@ export default function FaceCapture() {
 
   return (
     <SafeAreaView className="bg-body dark:bg-body-dark flex size-full">
+      <Stack.Screen options={{ statusBarStyle: themeStatusBarStyle }} />
       <View className={cx('flex-1 gap-5 p-5', { 'flex-row': width >= 768 })}>
         <View className="rounded-element flex-[1.3] overflow-hidden bg-black">
           {/* 저장되는 사진 그대로 보여 준다(좌우 반전 없음) */}

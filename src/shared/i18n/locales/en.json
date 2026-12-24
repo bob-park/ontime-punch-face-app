@@ -47,6 +47,8 @@
   "capture": {
     "guide": "Look at the screen",
     "auto": "The photo is taken automatically when a face is in view",
+    "manual": "Tap the button when a face is in view",
+    "shutter": "Take photo",
     "checking": "Checking",
     "noFace": "No face found. Try again.",
     "noLocation": "Location unavailable, so nothing was recorded. Tell a manager.",
