@@ -212,6 +212,8 @@ export default function Info() {
               <Text className="text-content-secondary dark:text-content-secondary-dark text-sm">{keepAwakeDesc}</Text>
             </View>
             <Switch
+              // RN 이 iOS 에서 flex-start 를 기본으로 넣어 카드 위쪽으로 치우친다
+              style={{ alignSelf: 'center' }}
               value={keepAwake}
               onValueChange={setKeepAwake}
               trackColor={{ true: switchColors.on, false: switchColors.off }}
