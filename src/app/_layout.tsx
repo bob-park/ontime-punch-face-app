@@ -10,6 +10,7 @@ import AuthProvider, { AuthContext } from '@/shared/providers/auth/AuthProvider'
 import I18nProvider from '@/shared/providers/i18n/I18nProvider';
 import RQProvider from '@/shared/providers/queries/RQProvider';
 import ThemeProvider from '@/shared/providers/theme/ThemeProvider';
+import { useStore } from '@/shared/store/rootStore';
 
 import { useColorScheme } from 'nativewind';
 
@@ -49,13 +50,24 @@ const RootStackLayout = () => {
   );
 };
 
-export default function RootLayout() {
+/**
+ * 렌더하는 동안 화면이 꺼지지 않는다. 출입구 공용 태블릿은 화면이 꺼지면 출근하는 사람이 버튼을 누를 수 없다.
+ * 계속 켜 두면 디스플레이에 무리가 갈 수 있어 설정에서 끌 수 있다.
+ */
+const KeepAwake = () => {
   // hooks
-  // 출입구 공용 태블릿: 화면이 꺼지면 출근하는 사람이 버튼을 누를 수 없다
   useKeepAwake();
+
+  return null;
+};
+
+export default function RootLayout() {
+  // store
+  const keepAwake = useStore((store) => store.keepAwake);
 
   return (
     <ThemeProvider>
+      {keepAwake && <KeepAwake />}
       <I18nProvider>
         <RQProvider>
           <AuthProvider>

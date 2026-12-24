@@ -1,6 +1,6 @@
 import { use, useCallback, useState } from 'react';
 
-import { ScrollView, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { ScrollView, Switch, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import Svg, { ClipPath, Defs, G, Polygon, Rect } from 'react-native-svg';
 
 import Constants from 'expo-constants';
@@ -43,6 +43,10 @@ const LIVENESS_OPTIONS: Record<LivenessMode, { label: string; desc: string; icon
 const ICON_LIGHT = { selected: '#000000', idle: '#474747' };
 const ICON_DARK = { selected: '#ffffff', idle: '#9e9e9e' };
 
+// 스위치 색. Astryx accent / border-emphasized / on-accent.
+const SWITCH_LIGHT = { on: '#1b1b1b', off: '#d4d4d4', thumbOn: '#ffffff', thumbOff: '#ffffff' };
+const SWITCH_DARK = { on: '#f1f1f1', off: '#525252', thumbOn: '#111111', thumbOff: '#ffffff' };
+
 /** 테마를 작은 화면 그림으로 보여 준다. system 은 대각선으로 반씩. */
 const ThemePreview = ({ theme }: Readonly<{ theme: ThemePreference }>) => {
   const base = theme === 'dark' ? DARK : LIGHT;
@@ -84,6 +88,8 @@ export default function Info() {
   const setFacesUnlocked = useStore((store) => store.setFacesUnlocked);
   const storedLivenessMode = useStore((store) => store.livenessMode);
   const setLivenessMode = useStore((store) => store.setLivenessMode);
+  const keepAwake = useStore((store) => store.keepAwake);
+  const setKeepAwake = useStore((store) => store.setKeepAwake);
 
   // hooks
   const { t } = useTranslation();
@@ -101,6 +107,8 @@ export default function Info() {
   const wide = width >= 768;
   const tabBarSpace = useTabBarSpace();
   const iconColors = colorScheme === 'dark' ? ICON_DARK : ICON_LIGHT;
+  const switchColors = colorScheme === 'dark' ? SWITCH_DARK : SWITCH_LIGHT;
+  const keepAwakeDesc = t(keepAwake ? 'profile.keepAwakeOnDesc' : 'profile.keepAwakeOffDesc');
   // 깊이 카메라가 없으면 TrueDepth 는 고를 수 없고, 저장 값이 depth 여도 실제 동작(지시)대로 보여 준다
   const livenessMode = resolveLivenessMode(storedLivenessMode, !!depthDevice);
   const livenessModes: LivenessMode[] = depthDevice ? ['depth', 'challenge', 'off'] : ['challenge', 'off'];
@@ -194,6 +202,24 @@ export default function Info() {
                 );
               })}
             </View>
+          </View>
+
+          <View className="bg-surface dark:bg-surface-dark rounded-container flex-row items-center justify-between gap-3 p-5">
+            <View className="flex-1">
+              <Text className="text-content dark:text-content-dark text-base font-semibold">
+                {t('profile.keepAwake')}
+              </Text>
+              <Text className="text-content-secondary dark:text-content-secondary-dark text-sm">{keepAwakeDesc}</Text>
+            </View>
+            <Switch
+              value={keepAwake}
+              onValueChange={setKeepAwake}
+              trackColor={{ true: switchColors.on, false: switchColors.off }}
+              thumbColor={keepAwake ? switchColors.thumbOn : switchColors.thumbOff}
+              ios_backgroundColor={switchColors.off}
+              accessibilityLabel={t('profile.keepAwake')}
+              accessibilityHint={keepAwakeDesc}
+            />
           </View>
 
           <View className="bg-surface dark:bg-surface-dark rounded-container flex-row flex-wrap items-center justify-between gap-3 p-5">
