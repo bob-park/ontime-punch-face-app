@@ -41,9 +41,9 @@ const RootStackLayout = () => {
         }}
       >
         {/*
-        가드에 막혔을 때 갈 곳을 명시한다. 생략하면 expo-router 가 첫 화면을 자동으로 고르는데,
-        (tabs) 레이아웃이 _layout.ios.tsx 처럼 플랫폼 파일이면 '/(tabs)/_layout.ios' 로 이동해 404 가 된다.
-      */}
+          가드에 막혔을 때 갈 곳을 명시한다. 생략하면 expo-router 가 첫 화면을 자동으로 고르는데,
+          (tabs) 레이아웃이 _layout.ios.tsx 처럼 플랫폼 파일이면 '/(tabs)/_layout.ios' 로 이동해 404 가 된다.
+        */}
         <Stack.Protected guard={isLoggedIn && isManager} redirectTo={isLoggedIn ? '/forbidden' : '/login'}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="punch/capture" options={{ animation: 'fade', gestureEnabled: false }} />

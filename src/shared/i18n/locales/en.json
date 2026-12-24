@@ -49,6 +49,8 @@
     "auto": "The photo is taken automatically when a face is in view",
     "manual": "Tap the button when a face is in view",
     "shutter": "Take photo",
+    "shutterReady": "Face in view. You can take the photo.",
+    "shutterFailed": "Unable to take the photo. Tap the button again.",
     "checking": "Checking",
     "noFace": "No face found. Try again.",
     "noLocation": "Location unavailable, so nothing was recorded. Tell a manager.",

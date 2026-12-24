@@ -201,6 +201,7 @@ function DetectorFaceCamera({
   onLivenessFail,
   onReady,
   shutterRef,
+  onCaptureFail,
 }: Readonly<FaceCameraProps & { device: CameraDevice }>) {
   // hooks
   const photoOutput = usePhotoOutput({ containerFormat: 'jpeg' });
@@ -213,6 +214,7 @@ function DetectorFaceCamera({
     onLivenessFail,
     takePhoto: () => photoOutput.capturePhotoToFile({}, {}),
     shutterRef,
+    onCaptureFail,
   });
 
   // memorize

@@ -37,7 +37,8 @@ interface FaceTriggerProps {
   onDepthReject?: (verdict: Exclude<DepthVerdict, 'live'>) => void;
   takePhoto: () => Promise<{ filePath: string }>;
   /** 있으면 얼굴이 유지돼도 찍지 않고, 담긴 함수를 부를 때 찍는다 */
-  shutterRef?: Ref<() => void>;
+  shutterRef?: Ref<() => boolean>;
+  onCaptureFail?: () => void;
 }
 
 const toLivenessView = (state: LivenessState, phase: LivenessView['phase']): LivenessView => ({
@@ -65,6 +66,7 @@ export default function useFaceTrigger({
   onDepthReject,
   takePhoto,
   shutterRef,
+  onCaptureFail,
 }: FaceTriggerProps) {
   // ref
   const visibleSinceRef = useRef<number | undefined>(undefined);
@@ -139,6 +141,10 @@ export default function useFaceTrigger({
       console.error(err);
       capturedRef.current = false;
       visibleSinceRef.current = undefined;
+
+      if (mountedRef.current) {
+        onCaptureFail?.();
+      }
     }
   };
 
@@ -219,12 +225,14 @@ export default function useFaceTrigger({
 
   const handleShutter = () => {
     if (!active || capturedRef.current || !visibleRef.current) {
-      return;
+      return false;
     }
 
     capturedRef.current = true;
     clearTimeout(lostTimerRef.current);
     handleCapture();
+
+    return true;
   };
 
   useImperativeHandle(shutterRef, () => handleShutter);
