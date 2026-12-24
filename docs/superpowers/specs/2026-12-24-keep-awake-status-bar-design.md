@@ -23,7 +23,7 @@
 
 - **keyflow-talk-mobile-app 과 같은 방식:** iOS 는 `UIViewControllerBasedStatusBarAppearance = true` 라 react-native-screens 가 상단 바를 정한다. 루트 `Stack` 의 `screenOptions.statusBarStyle` 에 앱 테마를 준다(라이트 `dark`, 다크 `light`). Android 용 `<StatusBar style="auto">` 도 같은 값으로 바꾼다.
 - 기각: `Info.plist` 플래그 끄기. react-native-screens 의 화면별 상단 바 지정이 이 플래그를 전제로 한다.
-- 원인은 아직 가설이다. 고치기 전에 시뮬레이터에서 재현해 확인하고, 다르면 사용자에게 알린다.
+- keyflow-talk-mobile-app 에서 정상 동작이 확인된 방식이므로(사용자 확인) 원인 재현 없이 그대로 적용하고, 적용 후 시뮬레이터에서 결과만 확인한다.
 
 ## 정해진 동작
 
