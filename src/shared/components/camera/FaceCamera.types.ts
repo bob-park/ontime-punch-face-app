@@ -1,3 +1,5 @@
+import type { Ref } from 'react';
+
 import type { DepthVerdict } from '@/utils/depth';
 import type { Challenge } from '@/utils/liveness';
 
@@ -32,4 +34,8 @@ export interface FaceCameraProps {
   onDepthReject?: (verdict: Exclude<DepthVerdict, 'live'>) => void;
   /** 실제 카메라 화면이 그려질 때 한 번. 권한 요청·거부·카메라 없음 안내 화면에서는 불리지 않는다. */
   onReady?: () => void;
+  /** 주면 자동으로 찍지 않고, 담긴 함수를 부를 때 찍는다. 찍기 시작하면 true, 얼굴이 보이지 않거나 이미 찍는 중이면 아무 일도 하지 않고 false 를 돌려준다. depth·liveness 와 함께 쓰지 않는다. */
+  shutterRef?: Ref<() => boolean>;
+  /** 촬영이나 사진 변환에 실패했을 때. 그 뒤로 다시 찍을 수 있다. */
+  onCaptureFail?: () => void;
 }

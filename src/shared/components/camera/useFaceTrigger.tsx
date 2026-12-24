@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { type Ref, useEffect, useImperativeHandle, useRef } from 'react';
 
 import type { DepthVerdict } from '@/utils/depth';
 import {
@@ -36,6 +36,9 @@ interface FaceTriggerProps {
   depth?: DepthCheck;
   onDepthReject?: (verdict: Exclude<DepthVerdict, 'live'>) => void;
   takePhoto: () => Promise<{ filePath: string }>;
+  /** 있으면 얼굴이 유지돼도 찍지 않고, 담긴 함수를 부를 때 찍는다 */
+  shutterRef?: Ref<() => boolean>;
+  onCaptureFail?: () => void;
 }
 
 const toLivenessView = (state: LivenessState, phase: LivenessView['phase']): LivenessView => ({
@@ -49,6 +52,7 @@ const toLivenessView = (state: LivenessState, phase: LivenessView['phase']): Liv
 /**
  * 감지 결과(가장 큰 얼굴의 폭 비율)를 받아, 얼굴이 FACE_HOLD_MS 동안 유지되면 한 번 촬영한다.
  * liveness 가 켜져 있으면 얼굴 유지 대신 지시를 통과해야 촬영한다.
+ * shutterRef 가 있으면 얼굴 유지로는 찍지 않고 버튼(담긴 함수)으로만 찍는다.
  * active 가 false→true 로 바뀌기 전에는 다시 촬영하지 않는다.
  */
 export default function useFaceTrigger({
@@ -61,6 +65,8 @@ export default function useFaceTrigger({
   depth,
   onDepthReject,
   takePhoto,
+  shutterRef,
+  onCaptureFail,
 }: FaceTriggerProps) {
   // ref
   const visibleSinceRef = useRef<number | undefined>(undefined);
@@ -135,6 +141,10 @@ export default function useFaceTrigger({
       console.error(err);
       capturedRef.current = false;
       visibleSinceRef.current = undefined;
+
+      if (mountedRef.current) {
+        onCaptureFail?.();
+      }
     }
   };
 
@@ -172,6 +182,11 @@ export default function useFaceTrigger({
       return;
     }
 
+    // 버튼을 누르려고 뻗은 팔이 얼굴을 잠깐 가려도 버튼이 바로 꺼지지 않게, 걸어 둔 lost 타이머에 맡긴다
+    if (shutterRef && ratio < MIN_FACE_RATIO) {
+      return;
+    }
+
     clearTimeout(lostTimerRef.current);
 
     if (ratio < MIN_FACE_RATIO) {
@@ -188,6 +203,11 @@ export default function useFaceTrigger({
       handleVisible(false);
     }, FACE_LOST_MS);
 
+    // 버튼으로 찍는 화면은 얼굴이 보이는지만 알린다
+    if (shutterRef) {
+      return;
+    }
+
     const now = Date.now();
     visibleSinceRef.current ??= now;
 
@@ -202,6 +222,20 @@ export default function useFaceTrigger({
       }
     }
   };
+
+  const handleShutter = () => {
+    if (!active || capturedRef.current || !visibleRef.current) {
+      return false;
+    }
+
+    capturedRef.current = true;
+    clearTimeout(lostTimerRef.current);
+    handleCapture();
+
+    return true;
+  };
+
+  useImperativeHandle(shutterRef, () => handleShutter);
 
   const handleLivenessReset = () => {
     clearInterval(tickRef.current);

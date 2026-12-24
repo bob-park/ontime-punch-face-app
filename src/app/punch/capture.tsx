@@ -3,7 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Platform, Pressable, Text, View } from 'react-native';
 
 import * as Haptics from 'expo-haptics';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 
 import { Ionicons } from '@expo/vector-icons';
 
@@ -21,6 +22,7 @@ import { useStore } from '@/shared/store/rootStore';
 import { resolveLivenessMode } from '@/utils/livenessMode';
 import type { PunchKind } from '@/utils/punch';
 
+import { useColorScheme } from 'nativewind';
 import { useTranslation } from 'react-i18next';
 
 const FAILURE_NOTICE_MS = 2_000;
@@ -98,6 +100,8 @@ export default function PunchCapture() {
   const depthDevice = useFrontDepthDevice();
   // 저장된 설정이 depth 여도 전면 깊이 카메라가 없으면 지시로 돌아간다
   const mode = resolveLivenessMode(livenessMode, !!depthDevice);
+  const { colorScheme } = useColorScheme();
+  const statusBarStyle = cameraReady || colorScheme === 'dark' ? 'light' : 'dark';
 
   // queries
   const { punch } = usePunch();
@@ -185,6 +189,9 @@ export default function PunchCapture() {
 
   return (
     <View className="flex size-full bg-black">
+      {/* 카메라가 보이면 배경이 검고, 권한·카메라 없음 안내는 앱 배경이다 */}
+      <Stack.Screen options={{ statusBarStyle }} />
+      <StatusBar style={statusBarStyle} />
       <FaceCamera
         active={!captured && !rejected}
         depth={mode === 'depth'}
