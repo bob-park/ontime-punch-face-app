@@ -107,6 +107,16 @@
 
 ---
 
+### Task 2-1: 얼굴 등록 촬영 버튼 (추가 요청)
+
+**Files:** `src/shared/components/camera/{FaceCamera.types.ts,useFaceTrigger.tsx,FaceCamera.tsx}`, `src/app/face-capture.tsx`, `src/shared/i18n/locales/{ko,en}.json`
+
+- [x] `FaceCameraProps.shutterRef?: Ref<() => void>` — 있으면 자동 촬영을 하지 않고, 얼굴이 보일 때 부르면 한 번 찍는다.
+- [x] `face-capture` 에 버튼(목업 A)과 `capture.manual`, `capture.shutter` 문구 추가.
+- [ ] 기기 확인: 얼굴이 보여도 저절로 찍히지 않는다. 얼굴이 없으면 버튼이 흐리고 눌리지 않는다. 연속으로 눌러도 한 번만 찍힌다. 다시 찍기 뒤에도 버튼으로 찍힌다. 출퇴근 촬영은 지금처럼 자동이다.
+
+---
+
 ### Task 3: 마무리 확인
 
 - [ ] **Step 1: UI 리뷰.** 브랜치 코드 리뷰가 끝난 뒤 `AGENTS.md` 의 "Before finishing a branch" 대로 `better-interface` 를 이 브랜치가 바꾼 화면에만 실행한다. `HIGH` 가 화면 모습을 바꾸면 고치기 전에 사용자에게 묻는다.
